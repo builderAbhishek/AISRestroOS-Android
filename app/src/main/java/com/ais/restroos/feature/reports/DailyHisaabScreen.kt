@@ -96,6 +96,7 @@ import java.util.Locale
 @Composable
 fun DailyHisaabScreen(
     onBackClick: () -> Unit,
+    onNavigateToBulkStock: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -273,6 +274,58 @@ fun DailyHisaabScreen(
                 }
             }
 
+            // 2.5 Quick Access Banner for Bulk Store & Staff Issue Tracker
+            item {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToBulkStock() },
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFFF7ED),
+                    border = BorderStroke(1.dp, Color(0xFFFED7AA))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Bulk Store & Staff Issue",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF9A3412),
+                                    fontSize = 13.sp
+                                )
+                            )
+                            Text(
+                                text = "Check store room stock and track daily staff issues",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = Color(0xFF9A3412),
+                                    fontSize = 11.sp
+                                )
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = RoyalBlue
+                        ) {
+                            Text(
+                                text = "Open →",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.5.sp
+                                ),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             // 3. P&L Main Profit Banner Card: "TODAY'S REMAIN (BACHA HUA AMOUNT)"
             item {
                 val isProfit = summary.net_profit >= 0
@@ -296,7 +349,7 @@ fun DailyHisaabScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = if (isProfit) "TODAY'S REMAIN (BACHA HUA AMOUNT)" else "TODAY'S SHORTAGE / DEFICIT",
+                                    text = if (isProfit) "TODAY'S NET BALANCE" else "TODAY'S SHORTAGE / DEFICIT",
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         color = if (isProfit) Color(0xFF38BDF8) else Color(0xFFFCA5A5),
                                         fontWeight = FontWeight.Bold,
@@ -319,7 +372,7 @@ fun DailyHisaabScreen(
                                 color = if (isProfit) Color(0xFF166534) else Color(0xFF991B1B)
                             ) {
                                 Text(
-                                    text = if (isProfit) "Bacha Hua" else "Kam Pade",
+                                    text = if (isProfit) "Net Surplus" else "Deficit",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
@@ -690,16 +743,37 @@ private fun PurchaseItemCard(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.item_name.replace("\n", " ").trim(),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = DarkNavy
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = item.item_name.replace("\n", " ").trim(),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = DarkNavy
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        val isBulk = item.purchase_scope.equals("BULK_STOCK", ignoreCase = true)
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (isBulk) Color(0xFFFFEDD5) else Color(0xFFF1F5F9)
+                        ) {
+                            Text(
+                                text = if (isBulk) "BULK" else "DAILY",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isBulk) Color(0xFFC2410C) else Color(0xFF475569)
+                                ),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -924,6 +998,7 @@ private fun AddPurchaseModalSheet(
     var vendorName by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var paymentMode by remember { mutableStateOf("CASH") }
+    var purchaseScope by remember { mutableStateOf("DAILY_USE") }
     var notes by remember { mutableStateOf("") }
 
     // Retrieve offline suggestions for autocomplete (no network calls, instant 1-2 char matching)
@@ -984,6 +1059,83 @@ private fun AddPurchaseModalSheet(
                         color = TextSecondary
                     )
                 )
+            }
+
+            // Expense Scope Toggle: Daily Use vs Bulk Stock (Store)
+            Column {
+                Text(
+                    text = "Expense Category Type:",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = DarkNavy,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.5.sp
+                    )
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val isDaily = purchaseScope == "DAILY_USE"
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                purchaseScope = "DAILY_USE"
+                                if (unit == "ltr" || unit == "kg") unit = "bill"
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isDaily) RoyalBlue else BackgroundLight,
+                        border = BorderStroke(1.dp, if (isDaily) RoyalBlue else LightBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Daily Use",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDaily) Color.White else DarkNavy
+                            )
+                            Text(
+                                text = "Daily consumption",
+                                fontSize = 10.sp,
+                                color = if (isDaily) Color.White.copy(alpha = 0.9f) else TextSecondary
+                            )
+                        }
+                    }
+
+                    val isBulk = purchaseScope == "BULK_STOCK"
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                purchaseScope = "BULK_STOCK"
+                                if (unit == "bill") unit = "kg"
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isBulk) Color(0xFFC2410C) else BackgroundLight,
+                        border = BorderStroke(1.dp, if (isBulk) Color(0xFFC2410C) else LightBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Bulk Stock (Store)",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isBulk) Color.White else DarkNavy
+                            )
+                            Text(
+                                text = "Store room + staff tracking",
+                                fontSize = 10.sp,
+                                color = if (isBulk) Color.White.copy(alpha = 0.9f) else TextSecondary
+                            )
+                        }
+                    }
+                }
             }
 
             // Quick Pick Suggestion Chips
@@ -1170,6 +1322,7 @@ private fun AddPurchaseModalSheet(
                             amount = amt,
                             payment_mode = paymentMode,
                             expense_type = "EXPENSE",
+                            purchase_scope = purchaseScope,
                             purchase_date = currentDate,
                             notes = notes.trim()
                         )

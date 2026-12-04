@@ -260,123 +260,152 @@ object OrderRepository {
         }
     }
 
-    fun saveOrder(order: HeldOrder) {
-        // 1. Update reactive in-memory state
-        _onHoldOrders.update { list ->
-            val existingIndex = list.indexOfFirst { it.orderId == order.orderId }
-            if (existingIndex >= 0) {
-                list.toMutableList().apply { set(existingIndex, order) }
-            } else {
-                list + order
+    /**
+     * Online-only order hold/update: requires active network & server confirmation before updating state or printing KOT.
+     */
+    suspend fun saveOrderOnline(order: HeldOrder): Result<HeldOrder> = withContext(Dispatchers.IO) {
+        if (!com.ais.restroos.core.network.NetworkMonitor.isOnline.value) {
+            return@withContext Result.failure(Exception("No internet connection. Please connect your network."))
+        }
+
+        val dto = OrderSyncDto(
+            uuid = order.orderId,
+            order_number = order.kotNumber?.ifBlank { null } ?: "KOT-01",
+            order_type = order.orderType,
+            status = "ON_HOLD",
+            table_number = order.tableNumber,
+            customer_name = order.customerName,
+            customer_phone = order.customerPhone,
+            subtotal = order.totalAmount,
+            discount_amount = 0.0,
+            tax_amount = 0.0,
+            service_charge = 0.0,
+            grand_total = order.totalAmount,
+            created_at = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(order.timestamp)),
+            completed_at = null,
+            items = order.items.map { item ->
+                OrderItemSyncDto(
+                    item_name = item.name,
+                    unit_price = item.price,
+                    quantity = item.quantity
+                )
             }
-        }
-        refreshTableOccupancy()
-
-        // 2. Immediately send to backend directly (No local SQLite order persistence)
-        triggerImmediateOnlineSyncForOrder(
-            OrderSyncDto(
-                uuid = order.orderId,
-                order_number = order.kotNumber?.ifBlank { null } ?: "KOT-01",
-                order_type = order.orderType,
-                status = "ON_HOLD",
-                table_number = order.tableNumber,
-                customer_name = order.customerName,
-                customer_phone = order.customerPhone,
-                subtotal = order.totalAmount,
-                discount_amount = 0.0,
-                tax_amount = 0.0,
-                service_charge = 0.0,
-                grand_total = order.totalAmount,
-                created_at = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(order.timestamp)),
-                completed_at = null,
-                items = order.items.map { item ->
-                    OrderItemSyncDto(
-                        item_name = item.name,
-                        unit_price = item.price,
-                        quantity = item.quantity
-                    )
-                }
-            )
         )
-    }
 
-    fun saveClosedOrder(order: ClosedOrder) {
-        // 1. Remove from held orders
-        _onHoldOrders.update { list ->
-            list.filterNot { it.orderId == order.orderId || (!it.tableNumber.isNullOrBlank() && it.tableNumber == order.tableNumber) }
-        }
-
-        // 2. Update reactive in-memory state
-        _closedOrders.update { list ->
-            listOf(order) + list.filterNot { it.orderId == order.orderId }
-        }
-        refreshTableOccupancy()
-
-        // 3. Immediately send to backend directly (No local SQLite bill persistence)
-        triggerImmediateOnlineSyncForOrder(
-            OrderSyncDto(
-                uuid = order.orderId,
-                order_number = order.invoiceNumber,
-                order_type = order.orderType,
-                status = "COMPLETED",
-                table_number = order.tableNumber,
-                customer_name = order.customerName,
-                customer_phone = order.customerPhone,
-                subtotal = order.subtotal,
-                discount_amount = order.discountAmount,
-                tax_amount = order.taxAmount,
-                service_charge = order.serviceCharge,
-                grand_total = order.totalAmount,
-                payment_method = order.paymentMethod,
-                created_at = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(order.completedTimestamp)),
-                completed_at = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(order.completedTimestamp)),
-                items = order.items.map { item ->
-                    OrderItemSyncDto(
-                        item_name = item.name,
-                        unit_price = item.price,
-                        quantity = item.quantity
-                    )
-                }
-            )
-        )
-    }
-
-    private fun triggerImmediateOnlineSyncForOrder(dto: OrderSyncDto) {
-        repositoryScope.launch {
+        return@withContext try {
             SyncManager.updateSyncState(SyncState.Syncing)
-            try {
-                val response = RetrofitClient.apiService.createOrder(dto)
-                if (response.isSuccessful && response.body()?.status == "success") {
-                    val serverOrder = response.body()?.data
-                    if (serverOrder != null && !serverOrder.uuid.isNullOrBlank()) {
-                        val srvUuid = serverOrder.uuid
-                        val srvOrderNo = serverOrder.order_number.orEmpty()
-                        if (dto.status == "ON_HOLD") {
-                            _onHoldOrders.update { list ->
-                                list.map {
-                                    if (it.orderId == dto.uuid) it.copy(orderId = srvUuid, kotNumber = srvOrderNo.ifBlank { it.kotNumber })
-                                    else it
-                                }
-                            }
-                        } else if (dto.status == "COMPLETED") {
-                            _closedOrders.update { list ->
-                                list.map {
-                                    if (it.orderId == dto.uuid) it.copy(orderId = srvUuid, invoiceNumber = srvOrderNo.ifBlank { it.invoiceNumber })
-                                    else it
-                                }
-                            }
-                        }
-                    }
-                    SyncManager.updateSyncState(SyncState.Synced(System.currentTimeMillis()))
-                    fetchOrdersFromBackend()
+            val response = RetrofitClient.apiService.createOrder(dto)
+            if (response.isSuccessful && response.body()?.status == "success") {
+                val serverOrder = response.body()?.data
+                val finalOrder = if (serverOrder != null && !serverOrder.uuid.isNullOrBlank()) {
+                    order.copy(
+                        orderId = serverOrder.uuid,
+                        kotNumber = serverOrder.order_number?.ifBlank { null } ?: order.kotNumber
+                    )
                 } else {
-                    android.util.Log.e("OrderRepository", "createOrder failed: HTTP ${response.code()} - ${response.errorBody()?.string()}")
-                    SyncManager.updateSyncState(SyncState.Synced(System.currentTimeMillis()))
+                    order
                 }
-            } catch (e: Exception) {
-                android.util.Log.e("OrderRepository", "createOrder exception: ${e.message}")
+
+                _onHoldOrders.update { list ->
+                    val existingIndex = list.indexOfFirst { it.orderId == finalOrder.orderId || it.orderId == order.orderId }
+                    if (existingIndex >= 0) {
+                        list.toMutableList().apply { set(existingIndex, finalOrder) }
+                    } else {
+                        list + finalOrder
+                    }
+                }
+                refreshTableOccupancy()
                 SyncManager.updateSyncState(SyncState.Synced(System.currentTimeMillis()))
+                fetchOrdersFromBackend()
+                Result.success(finalOrder)
+            } else {
+                val errBody = response.errorBody()?.string().orEmpty()
+                val msg = try {
+                    org.json.JSONObject(errBody).optString("message").ifBlank { null }
+                } catch (_: Exception) { null } ?: response.body()?.message ?: "Server error (${response.code()})"
+                SyncManager.updateSyncState(SyncState.Error(msg))
+                Result.failure(Exception(msg))
             }
+        } catch (e: Exception) {
+            val msg = "Network error: ${e.localizedMessage ?: "Please check your internet connection."}"
+            SyncManager.updateSyncState(SyncState.Error(msg))
+            Result.failure(Exception(msg))
+        }
+    }
+
+    /**
+     * Online-only billing completion: requires active network & server confirmation before closing order or printing bill.
+     */
+    suspend fun saveClosedOrderOnline(order: ClosedOrder): Result<ClosedOrder> = withContext(Dispatchers.IO) {
+        if (!com.ais.restroos.core.network.NetworkMonitor.isOnline.value) {
+            return@withContext Result.failure(Exception("No internet connection. Please connect your network."))
+        }
+
+        val dto = OrderSyncDto(
+            uuid = order.orderId,
+            order_number = order.invoiceNumber,
+            order_type = order.orderType,
+            status = "COMPLETED",
+            table_number = order.tableNumber,
+            customer_name = order.customerName,
+            customer_phone = order.customerPhone,
+            subtotal = order.subtotal,
+            discount_amount = order.discountAmount,
+            tax_amount = order.taxAmount,
+            service_charge = order.serviceCharge,
+            grand_total = order.totalAmount,
+            payment_method = order.paymentMethod,
+            created_at = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(order.completedTimestamp)),
+            completed_at = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(order.completedTimestamp)),
+            items = order.items.map { item ->
+                OrderItemSyncDto(
+                    item_name = item.name,
+                    unit_price = item.price,
+                    quantity = item.quantity
+                )
+            }
+        )
+
+        return@withContext try {
+            SyncManager.updateSyncState(SyncState.Syncing)
+            val response = RetrofitClient.apiService.createOrder(dto)
+            if (response.isSuccessful && response.body()?.status == "success") {
+                val serverOrder = response.body()?.data
+                val finalOrder = if (serverOrder != null && !serverOrder.uuid.isNullOrBlank()) {
+                    order.copy(
+                        orderId = serverOrder.uuid,
+                        invoiceNumber = serverOrder.order_number?.ifBlank { null } ?: order.invoiceNumber
+                    )
+                } else {
+                    order
+                }
+
+                _onHoldOrders.update { list ->
+                    list.filterNot {
+                        it.orderId == order.orderId ||
+                            it.orderId == finalOrder.orderId ||
+                            (!it.tableNumber.isNullOrBlank() && it.tableNumber == finalOrder.tableNumber)
+                    }
+                }
+                _closedOrders.update { list ->
+                    listOf(finalOrder) + list.filterNot { it.orderId == finalOrder.orderId || it.orderId == order.orderId }
+                }
+                refreshTableOccupancy()
+                SyncManager.updateSyncState(SyncState.Synced(System.currentTimeMillis()))
+                fetchOrdersFromBackend()
+                Result.success(finalOrder)
+            } else {
+                val errBody = response.errorBody()?.string().orEmpty()
+                val msg = try {
+                    org.json.JSONObject(errBody).optString("message").ifBlank { null }
+                } catch (_: Exception) { null } ?: response.body()?.message ?: "Server error (${response.code()})"
+                SyncManager.updateSyncState(SyncState.Error(msg))
+                Result.failure(Exception(msg))
+            }
+        } catch (e: Exception) {
+            val msg = "Network error: ${e.localizedMessage ?: "Please check your internet connection."}"
+            SyncManager.updateSyncState(SyncState.Error(msg))
+            Result.failure(Exception(msg))
         }
     }
 

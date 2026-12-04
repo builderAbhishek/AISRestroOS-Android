@@ -7,6 +7,7 @@ use AISRestro\Core\Response;
 use AISRestro\Core\Database;
 use AISRestro\Core\Helpers;
 use AISRestro\Core\UUID;
+use AISRestro\Core\FeatureFlags;
 
 class KotController
 {
@@ -33,6 +34,7 @@ class KotController
      */
     public function store(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'kot_printing');
         $restaurantId = $request->getAttribute('restaurant_id');
         $branchId = $request->getAttribute('branch_id');
         $input = $request->input();
@@ -170,6 +172,7 @@ class KotController
      */
     public function reprint(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'kot_printing');
         $restaurantId = $request->getAttribute('restaurant_id');
         $id = $request->query('id') ?: $request->param('id');
 

@@ -7,6 +7,7 @@ use AISRestro\Core\Response;
 use AISRestro\Core\Database;
 use AISRestro\Core\UUID;
 use AISRestro\Core\Validator;
+use AISRestro\Core\FeatureFlags;
 
 class CustomerController
 {
@@ -190,6 +191,7 @@ class CustomerController
      */
     public function khataLedger(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'udhaar_khata');
         self::ensureKhataTable();
         $restaurantId = $request->getAttribute('restaurant_id');
         $mobile = trim((string)($request->query('mobile') ?? ''));
@@ -220,6 +222,7 @@ class CustomerController
      */
     public function recordKhata(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'udhaar_khata');
         self::ensureKhataTable();
         $restaurantId = $request->getAttribute('restaurant_id');
         $input = $request->input();

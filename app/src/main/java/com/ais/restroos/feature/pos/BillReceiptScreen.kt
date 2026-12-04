@@ -106,6 +106,15 @@ fun BillReceiptScreen(
             return
         }
 
+        if (!com.ais.restroos.core.network.NetworkMonitor.isOnline.value) {
+            Toast.makeText(context, "Connect your network to print bills.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!com.ais.restroos.core.subscription.FeatureGateManager.isEnabled(com.ais.restroos.core.subscription.AppFeature.BILL_PRINTING)) {
+            Toast.makeText(context, "Bill printing is not included in your current plan. Please upgrade your plan.", Toast.LENGTH_LONG).show()
+            return
+        }
+
         coroutineScope.launch {
             if (BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
                 val bytes = EscPosPrinter.buildOrderBillReceipt(order, restroName)

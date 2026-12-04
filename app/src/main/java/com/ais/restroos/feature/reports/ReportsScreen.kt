@@ -57,6 +57,7 @@ fun ReportsScreen(
     onNavigateToOrderReports: () -> Unit,
     onNavigateToStockSummary: () -> Unit,
     onNavigateToExpenseReport: () -> Unit = {},
+    onNavigateToBulkStock: () -> Unit = {},
     onNavigateToInsights: () -> Unit = {},
     onBackClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -237,6 +238,22 @@ fun ReportsScreen(
                     onClick = onNavigateToStockSummary,
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ReportGridCard(
+                    title = "Bulk Store & Issue",
+                    subtitle = "Godown stock & staff issue",
+                    icon = Icons.Default.Inventory2,
+                    accentColor = Color(0xFFC2410C),
+                    bgTint = Color(0xFFFFF7ED),
+                    onClick = onNavigateToBulkStock,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }

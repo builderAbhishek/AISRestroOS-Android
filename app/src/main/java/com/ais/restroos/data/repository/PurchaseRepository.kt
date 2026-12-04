@@ -97,6 +97,7 @@ object PurchaseRepository {
             amount = request.amount,
             payment_mode = request.payment_mode,
             expense_type = request.expense_type,
+            purchase_scope = request.purchase_scope,
             purchase_date = request.purchase_date,
             notes = request.notes ?: ""
         )

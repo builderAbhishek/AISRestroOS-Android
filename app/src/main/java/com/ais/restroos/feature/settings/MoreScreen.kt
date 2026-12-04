@@ -83,6 +83,7 @@ fun MoreScreen(
     onNavigateToPlan: () -> Unit = {},
     onNavigateToCustomers: () -> Unit = {},
     onNavigateToStaff: () -> Unit = {},
+    onNavigateToStaffDirectory: () -> Unit = {},
     onNavigateToPrinterSettings: () -> Unit = {},
     onNavigateToReceiptSettings: () -> Unit = {},
     onNavigateToDigitalQrMenu: () -> Unit = {},
@@ -372,7 +373,7 @@ fun MoreScreen(
                 }
             }
 
-            // Group 2: Operations (Manage Staff)
+            // Group 2: Operations (Manage Access & Manage Staff)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -382,8 +383,14 @@ fun MoreScreen(
                 Column {
                     SettingsRowItem(
                         icon = Icons.Outlined.Group,
-                        title = "Manage Staff",
+                        title = "Manage Access",
                         onClick = onNavigateToStaff
+                    )
+                    HorizontalDivider(color = LightBorder, thickness = 0.7.dp, modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsRowItem(
+                        icon = Icons.Outlined.Group,
+                        title = "Manage Staff",
+                        onClick = onNavigateToStaffDirectory
                     )
                 }
             }

@@ -18,8 +18,8 @@ define('SUPER_ADMIN_PASS', 'AISAdmin@2026');
 $dbHost = 'localhost';
 $dbPort = '3306';
 $dbName = 'u328317103_restro';
-$dbUser = 'u328317103_restrouser';
-$dbPass = '';
+$dbUser = 'u328317103_restro';
+$dbPass = 'Abhishek_9554';
 
 $configPaths = [
     __DIR__ . '/../api/config/database.php',

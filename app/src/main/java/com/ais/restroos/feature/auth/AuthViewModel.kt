@@ -93,14 +93,13 @@ class AuthViewModel(
                     onResult(true)
                 } else {
                     val code = response.code()
-                    if (code == 401 || code == 403) {
+                    if (code == 401) {
                         prefsManager?.clearAuthSession()
                         RetrofitClient.updateAuthToken(null)
                         _uiState.update { it.copy(isAuthenticated = false) }
                         onResult(false)
                     } else {
-                        // Transient server issue (e.g. 500, 502, 503) or maintenance:
-                        // Preserve offline POS terminal access for valid local session
+                        // Preserve offline/local POS terminal access on 403/5xx
                         _uiState.update { it.copy(isAuthenticated = true) }
                         onResult(true)
                     }

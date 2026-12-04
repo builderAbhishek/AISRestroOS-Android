@@ -7,6 +7,7 @@ use AISRestro\Core\Response;
 use AISRestro\Core\Database;
 use AISRestro\Core\UUID;
 use AISRestro\Core\Validator;
+use AISRestro\Core\FeatureFlags;
 
 class DeviceController
 {
@@ -165,6 +166,7 @@ class DeviceController
      */
     public function saveReceiptSettings(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'receipt_settings');
         $this->ensureReceiptSettingsTable();
         $restaurantId = $request->getAttribute('restaurant_id');
         $input = $request->input();
@@ -233,6 +235,7 @@ class DeviceController
      */
     public function uploadReceiptQr(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'receipt_settings');
         $this->ensureReceiptSettingsTable();
         $restaurantId = $request->getAttribute('restaurant_id');
 

@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    const val DEFAULT_PRODUCTION_BASE_URL = "https://restro.trakiyo.in/api/"
+    const val DEFAULT_PRODUCTION_BASE_URL = "https://restro.alaginnosol.in/api/"
 
     private var currentBaseUrl: String = DEFAULT_PRODUCTION_BASE_URL
     @Volatile
@@ -50,8 +50,8 @@ object RetrofitClient {
 
         val response = chain.proceed(requestBuilder.build())
 
-        // Handle HTTP 401 Unauthorized or 403 Forbidden
-        if (response.code == 401 || response.code == 403) {
+        // Handle HTTP 401 Unauthorized (token invalid/expired). Do NOT log out on 403 (plan/role/subscription restriction).
+        if (response.code == 401) {
             // Exclude public endpoints like login and register from triggering session expiry
             val path = original.url.encodedPath
             if (!path.contains("/auth/login") && !path.contains("/auth/register") && !path.contains("/health")) {

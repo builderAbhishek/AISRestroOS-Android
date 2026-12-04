@@ -44,6 +44,7 @@ class PreferencesManager(private val context: Context) {
         val KEY_SUB_IS_EXPIRED = booleanPreferencesKey("sub_is_expired")
         val KEY_SUB_PLAN_NAME = stringPreferencesKey("sub_plan_name")
         val KEY_SUB_EXPIRES_AT = stringPreferencesKey("sub_expires_at")
+        val KEY_SUB_FEATURE_FLAGS = stringPreferencesKey("sub_feature_flags")
 
         // Receipt Customization Keys
         val KEY_RECEIPT_HEADER = stringPreferencesKey("receipt_header_text")
@@ -64,19 +65,24 @@ class PreferencesManager(private val context: Context) {
     }
 
     val authToken: Flow<String?> = context.dataStore.data.map { prefs ->
-        val token = prefs[KEY_AUTH_TOKEN]
-        RetrofitClient.updateAuthToken(token)
+        val token = prefs[KEY_AUTH_TOKEN] ?: getCachedToken(context)
+        if (!token.isNullOrBlank()) {
+            RetrofitClient.updateAuthToken(token)
+        }
         token
     }
 
     val isLoggedIn: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        !prefs[KEY_AUTH_TOKEN].isNullOrBlank()
+        val token = prefs[KEY_AUTH_TOKEN] ?: getCachedToken(context)
+        !token.isNullOrBlank()
     }
 
     suspend fun getAuthToken(): String? {
         val prefs = context.dataStore.data.first()
-        val token = prefs[KEY_AUTH_TOKEN]
-        RetrofitClient.updateAuthToken(token)
+        val token = prefs[KEY_AUTH_TOKEN]?.takeIf { it.isNotBlank() } ?: getCachedToken(context)
+        if (!token.isNullOrBlank()) {
+            RetrofitClient.updateAuthToken(token)
+        }
         return token
     }
 
@@ -113,19 +119,34 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun getSubscriptionCheckState(): Triple<String, Boolean, String> {
         val prefs = context.dataStore.data.first()
+        val planName = prefs[KEY_SUB_PLAN_NAME] ?: ""
+        val flagsJson = prefs[KEY_SUB_FEATURE_FLAGS]
+        com.ais.restroos.core.subscription.FeatureGateManager.updateFromJson(planName, flagsJson)
         return Triple(
             prefs[KEY_SUB_LAST_CHECK_DATE] ?: "",
             prefs[KEY_SUB_IS_EXPIRED] ?: false,
-            prefs[KEY_SUB_PLAN_NAME] ?: ""
+            planName
         )
     }
 
-    suspend fun saveSubscriptionCheck(dateStr: String, isExpired: Boolean, planName: String, expiresAt: String) {
+    suspend fun saveSubscriptionCheck(
+        dateStr: String,
+        isExpired: Boolean,
+        planName: String,
+        expiresAt: String,
+        featureFlags: Map<String, Boolean>? = null
+    ) {
+        if (featureFlags != null) {
+            com.ais.restroos.core.subscription.FeatureGateManager.updateFromSubscription(planName, featureFlags)
+        }
         context.dataStore.edit { prefs ->
             prefs[KEY_SUB_LAST_CHECK_DATE] = dateStr
             prefs[KEY_SUB_IS_EXPIRED] = isExpired
             prefs[KEY_SUB_PLAN_NAME] = planName
             prefs[KEY_SUB_EXPIRES_AT] = expiresAt
+            if (featureFlags != null) {
+                prefs[KEY_SUB_FEATURE_FLAGS] = com.ais.restroos.core.subscription.FeatureGateManager.toJsonString(featureFlags)
+            }
         }
     }
 
@@ -220,7 +241,7 @@ class PreferencesManager(private val context: Context) {
             .edit()
             .putString("cached_auth_token", token)
             .putString("cached_restaurant_id", restaurantId)
-            .apply()
+            .commit()
 
         context.dataStore.edit { prefs ->
             prefs[KEY_AUTH_TOKEN] = token

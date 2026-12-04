@@ -78,7 +78,7 @@ fun DigitalQrMenuScreen(
     val scope = rememberCoroutineScope()
 
     val menuUrl = remember(restroId) {
-        "https://restro.trakiyo.in/api/public/menu?r=${Uri.encode(restroId)}"
+        "https://restro.alaginnosol.in/?r=${Uri.encode(restroId)}"
     }
 
     val qrBitmap = remember(menuUrl) {
@@ -221,7 +221,7 @@ fun DigitalQrMenuScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "Table par lagane ke liye Print karein ya WhatsApp par share karein. Menu update hote hi QR page automatically update ho jayega!",
+                        text = "Print for your tables or share on WhatsApp. Whenever you update your menu, the QR page updates automatically!",
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = TextSecondary,
                             fontSize = 12.sp

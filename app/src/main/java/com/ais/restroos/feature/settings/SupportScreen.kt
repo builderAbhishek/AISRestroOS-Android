@@ -175,7 +175,7 @@ fun SupportScreen(
                 SetupStepRow("2. Connect Thermal Printer", "Pair your 58mm/80mm Bluetooth printer in Phone Settings, then open More → Printer and tap your printer to connect.")
                 SetupStepRow("3. Customize Bill & UPI QR", "Open More → Receipt & Bill Settings to set your custom Header, Footer, 58mm text size, and upload your UPI QR code.")
                 SetupStepRow("4. Take Orders & Print KOT", "Tap + at bottom center, select Table or Takeaway, add dishes, tap KOT & Hold or Review & Bill.")
-                SetupStepRow("5. Track Daily Hisaab", "Tap Add Expense on Home to log daily Sabji, Kirana, Gas, Petrol & Staff expenses and view Bacha Hua (Net Cash).")
+                SetupStepRow("5. Track Daily Hisaab", "Tap Add Expense on Home to log daily Vegetables, Groceries, Gas, Fuel & Staff expenses and view Net Cash Balance.")
             }
 
             // 4. FAQs

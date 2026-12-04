@@ -1,118 +1,208 @@
 <?php
-require_once __DIR__ . '/config.php';
-requireAdminAuth();
-require_once __DIR__ . '/layout.php';
+require_once __DIR__ . '/includes/auth.php';
+$pageTitle = 'Orders & Payments';
 
-$restaurants = $pdo ? getAllRestaurants($pdo) : [];
-$selectedRestro = trim($_GET['restaurant_id'] ?? ($restaurants[0]['id'] ?? ''));
-$showDeleted = isset($_GET['show_deleted']) ? (int)$_GET['show_deleted'] : 1;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf('orders.php');
+    $mode = $_POST['mode'] ?? 'create';
+    try {
+        if ($mode === 'delete') {
+            $pdo->prepare("DELETE FROM orders WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
+            flash('success', 'Order delete ho gaya.');
+        } else {
+            $restroId = $_POST['restaurant_id'] ?? '';
+            $ordNum   = trim($_POST['order_number'] ?? '') ?: ('ORD-' . rand(1000, 9999));
+            $ordType  = $_POST['order_type'] ?? 'DINE_IN';
+            $status   = $_POST['status'] ?? 'ON_HOLD';
+            $payStat  = $_POST['payment_status'] ?? 'PENDING';
+            $payMeth  = trim($_POST['payment_method'] ?? 'CASH');
+            $tblNum   = trim($_POST['table_number'] ?? '');
+            $custName = trim($_POST['customer_name'] ?? '');
+            $sub      = (float)($_POST['subtotal'] ?? 0);
+            $disc     = (float)($_POST['discount_amount'] ?? 0);
+            $tax      = (float)($_POST['tax_amount'] ?? 0);
+            $grand    = max(0, $sub - $disc + $tax);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
-    $action = $_POST['action'] ?? '';
-    $uuid   = trim($_POST['uuid'] ?? '');
-    $rId    = trim($_POST['restaurant_id'] ?? '');
-    if ($action === 'restore' && $uuid !== '') {
-        $pdo->prepare("UPDATE orders SET is_deleted = 0, updated_at = CURRENT_TIMESTAMP WHERE uuid = ? AND restaurant_id = ?")
-            ->execute([$uuid, $rId]);
-        setFlash('success', "Order {$uuid} restored to active reports.");
-    } elseif ($action === 'soft_delete' && $uuid !== '') {
-        $pdo->prepare("UPDATE orders SET is_deleted = 1, updated_at = CURRENT_TIMESTAMP WHERE uuid = ? AND restaurant_id = ?")
-            ->execute([$uuid, $rId]);
-        setFlash('success', "Order {$uuid} marked as deleted (is_deleted = 1).");
+            if ($mode === 'create') {
+                $pdo->prepare("INSERT INTO orders (uuid, restaurant_id, order_number, order_type, status, payment_status, payment_method, table_number, customer_name, subtotal, discount_amount, tax_amount, grand_total, sync_seq, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())")
+                    ->execute([uuid_v4(), $restroId, $ordNum, $ordType, $status, $payStat, $payMeth ?: null, $tblNum ?: null, $custName ?: null, $sub, $disc, $tax, $grand]);
+                flash('success', "Order '{$ordNum}' create ho gaya.");
+            } else {
+                $pdo->prepare("UPDATE orders SET restaurant_id = ?, order_number = ?, order_type = ?, status = ?, payment_status = ?, payment_method = ?, table_number = ?, customer_name = ?, subtotal = ?, discount_amount = ?, tax_amount = ?, grand_total = ?, updated_at = NOW() WHERE id = ?")
+                    ->execute([$restroId, $ordNum, $ordType, $status, $payStat, $payMeth ?: null, $tblNum ?: null, $custName ?: null, $sub, $disc, $tax, $grand, (int)($_POST['id'] ?? 0)]);
+                flash('success', "Order '{$ordNum}' update ho gaya.");
+            }
+        }
+    } catch (Throwable $e) {
+        flash('error', 'Error: ' . $e->getMessage());
     }
-    header('Location: orders.php?restaurant_id=' . urlencode($rId));
+    header('Location: orders.php');
     exit;
 }
 
-$orders = [];
-if ($pdo && $selectedRestro !== '') {
-    $sql = "SELECT uuid, order_number, invoice_number, order_type, status, table_number, grand_total, payment_method, COALESCE(is_deleted, 0) AS is_deleted, created_at
-            FROM orders WHERE restaurant_id = ?";
-    if ($showDeleted === 0) {
-        $sql .= " AND COALESCE(is_deleted, 0) = 0";
-    }
-    $sql .= " ORDER BY created_at DESC LIMIT 100";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([$selectedRestro]);
-    $orders = $stmt->fetchAll();
-}
-
-renderAdminHeader('Platform Orders & Soft-Delete Audit', 'orders', $dbError);
+$orders = $pdo->query("SELECT o.*, r.name AS restaurant_name FROM orders o LEFT JOIN restaurants r ON o.restaurant_id = r.id ORDER BY o.id DESC LIMIT 100")->fetchAll();
+$restaurants = $pdo->query("SELECT id, name FROM restaurants ORDER BY name")->fetchAll();
+require_once __DIR__ . '/includes/header.php';
 ?>
 
-<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-    <form method="GET" class="flex flex-wrap items-center gap-3">
-        <label class="text-xs font-bold text-slate-600 uppercase">Restaurant:</label>
-        <select name="restaurant_id" onchange="this.form.submit()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white">
-            <?php foreach ($restaurants as $r): ?>
-                <option value="<?= e($r['id']) ?>" <?= ($r['id'] === $selectedRestro) ? 'selected' : '' ?>>
-                    <?= e($r['name']) ?> (<?= e($r['id']) ?>)
-                </option>
-            <?php endforeach; ?>
-        </select>
-
-        <select name="show_deleted" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-            <option value="1" <?= $showDeleted === 1 ? 'selected' : '' ?>>All (Including Soft-Deleted)</option>
-            <option value="0" <?= $showDeleted === 0 ? 'selected' : '' ?>>Active Only (is_deleted = 0)</option>
-        </select>
-    </form>
-    <div class="text-xs text-slate-500">Showing latest <?= count($orders) ?> orders</div>
+<div class="flex justify-between items-center mb-6">
+    <p class="text-sm text-slate-500">Saare POS orders aur payment status manage karein.</p>
+    <button onclick="openOrderModal()" class="px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">+ Create Order</button>
 </div>
 
-<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b">
                 <tr>
-                    <th class="px-5 py-3">Order / Invoice</th>
+                    <th class="px-5 py-3">Order #</th>
+                    <th class="px-5 py-3">Restaurant</th>
                     <th class="px-5 py-3">Type / Table</th>
-                    <th class="px-5 py-3">Amount</th>
-                    <th class="px-5 py-3">Status</th>
-                    <th class="px-5 py-3">Visibility</th>
-                    <th class="px-5 py-3">Created</th>
-                    <th class="px-5 py-3 text-right">Action</th>
+                    <th class="px-5 py-3">Customer</th>
+                    <th class="px-5 py-3">Grand Total</th>
+                    <th class="px-5 py-3">Order / Payment</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                <?php if (empty($orders)): ?>
-                    <tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">No orders found.</td></tr>
-                <?php else: foreach ($orders as $o): $isDel = (int)$o['is_deleted'] === 1; ?>
-                    <tr class="hover:bg-slate-50 <?= $isDel ? 'bg-red-50/40' : '' ?>">
-                        <td class="px-5 py-3.5 font-mono text-xs font-bold text-slate-800">
-                            <?= e($o['invoice_number'] ?: $o['order_number']) ?>
-                            <div class="text-[11px] text-slate-400 font-normal"><?= e($o['uuid']) ?></div>
-                        </td>
-                        <td class="px-5 py-3.5 text-xs text-slate-700">
-                            <?= e($o['order_type']) ?> <?= $o['table_number'] ? '• Table ' . e($o['table_number']) : '' ?>
-                        </td>
-                        <td class="px-5 py-3.5 font-bold text-slate-900">₹<?= number_format((float)$o['grand_total'], 2) ?></td>
-                        <td class="px-5 py-3.5 text-xs font-semibold"><?= e($o['status']) ?></td>
-                        <td class="px-5 py-3.5">
-                            <?php if ($isDel): ?>
-                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Deleted (1)</span>
-                            <?php else: ?>
-                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">Active (0)</span>
-                            <?php endif; ?>
-                        </td>
-                        <td class="px-5 py-3.5 text-xs text-slate-500"><?= e($o['created_at']) ?></td>
-                        <td class="px-5 py-3.5 text-right">
-                            <form method="POST" class="inline">
-                                <input type="hidden" name="restaurant_id" value="<?= e($selectedRestro) ?>">
-                                <input type="hidden" name="uuid" value="<?= e($o['uuid']) ?>">
-                                <?php if ($isDel): ?>
-                                    <input type="hidden" name="action" value="restore">
-                                    <button type="submit" class="text-xs font-bold text-emerald-600 hover:underline">Restore</button>
-                                <?php else: ?>
-                                    <input type="hidden" name="action" value="soft_delete">
-                                    <button type="submit" class="text-xs font-bold text-red-600 hover:underline">Soft Delete</button>
-                                <?php endif; ?>
-                            </form>
-                        </td>
-                    </tr>
-                <?php endforeach; endif; ?>
+                <?php if (!$orders): ?>
+                    <tr><td colspan="7" class="px-5 py-8 text-center text-slate-400 text-xs">Abhi orders table me koi entry nahi hai.</td></tr>
+                <?php endif; ?>
+                <?php foreach ($orders as $o): ?>
+                <tr>
+                    <td class="px-5 py-3 font-mono font-bold text-indigo-600"><?= h($o['order_number']) ?></td>
+                    <td class="px-5 py-3"><?= h($o['restaurant_name'] ?? $o['restaurant_id']) ?></td>
+                    <td class="px-5 py-3 text-xs"><?= h($o['order_type']) ?> <?= $o['table_number'] ? '• Tbl ' . h($o['table_number']) : '' ?></td>
+                    <td class="px-5 py-3 text-slate-600"><?= h($o['customer_name'] ?? 'Walk-in') ?></td>
+                    <td class="px-5 py-3 font-bold text-slate-900">₹<?= number_format((float)$o['grand_total'], 2) ?></td>
+                    <td class="px-5 py-3 text-xs">
+                        <span class="px-2 py-0.5 rounded bg-slate-100 font-medium"><?= h($o['status']) ?></span>
+                        <span class="px-2 py-0.5 rounded font-medium <?= $o['payment_status'] === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' ?>"><?= h($o['payment_status']) ?></span>
+                    </td>
+                    <td class="px-5 py-3 text-right space-x-2">
+                        <button onclick='openOrderModal(<?= json_encode($o, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' class="px-2.5 py-1 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">Edit</button>
+                        <form method="POST" class="inline" onsubmit="return confirm('Delete order?');">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="mode" value="delete">
+                            <input type="hidden" name="id" value="<?= (int)$o['id'] ?>">
+                            <button class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
             </tbody>
         </table>
     </div>
 </div>
 
-<?php renderAdminFooter(); ?>
+<div id="orderModal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b flex justify-between items-center">
+            <h3 id="ordModalTitle" class="text-lg font-bold">Create Order</h3>
+            <button onclick="closeModal('orderModal')" class="text-slate-400">✕</button>
+        </div>
+        <form method="POST" class="p-6 space-y-4">
+            <?= csrf_field() ?>
+            <input type="hidden" name="mode" id="ordMode" value="create">
+            <input type="hidden" name="id" id="ordId">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Restaurant *</label>
+                    <select name="restaurant_id" id="ordRestro" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <?php foreach ($restaurants as $r): ?>
+                            <option value="<?= h($r['id']) ?>"><?= h($r['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Order Number</label>
+                    <input type="text" name="order_number" id="ordNum" placeholder="ORD-1001" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Order Type</label>
+                    <select name="order_type" id="ordType" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <option value="DINE_IN">DINE_IN</option>
+                        <option value="TAKEAWAY">TAKEAWAY</option>
+                        <option value="DELIVERY">DELIVERY</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Table No.</label>
+                    <input type="text" name="table_number" id="ordTbl" placeholder="G1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Customer</label>
+                    <input type="text" name="customer_name" id="ordCust" placeholder="Walk-in" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                    <select name="status" id="ordStatus" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <option value="ON_HOLD">ON_HOLD</option>
+                        <option value="PREPARING">PREPARING</option>
+                        <option value="COMPLETED">COMPLETED</option>
+                        <option value="CANCELLED">CANCELLED</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Status</label>
+                    <select name="payment_status" id="ordPayStat" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <option value="PENDING">PENDING</option>
+                        <option value="PAID">PAID</option>
+                        <option value="REFUNDED">REFUNDED</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Method</label>
+                    <select name="payment_method" id="ordPayMeth" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <option value="CASH">CASH</option>
+                        <option value="UPI">UPI</option>
+                        <option value="CARD">CARD</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Subtotal (₹)</label>
+                    <input type="number" step="0.01" name="subtotal" id="ordSub" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Discount (₹)</label>
+                    <input type="number" step="0.01" name="discount_amount" id="ordDisc" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tax (₹)</label>
+                    <input type="number" step="0.01" name="tax_amount" id="ordTax" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+            </div>
+            <div class="pt-3 border-t flex justify-end gap-2">
+                <button type="button" onclick="closeModal('orderModal')" class="px-4 py-2 rounded-lg border text-sm">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">Save Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openOrderModal(d = null) {
+    document.getElementById('ordModalTitle').innerText = d ? 'Edit Order' : 'Create Order';
+    document.getElementById('ordMode').value = d ? 'update' : 'create';
+    document.getElementById('ordId').value = d ? d.id : '';
+    if (d) document.getElementById('ordRestro').value = d.restaurant_id;
+    document.getElementById('ordNum').value = d ? d.order_number : '';
+    document.getElementById('ordType').value = d ? d.order_type : 'DINE_IN';
+    document.getElementById('ordTbl').value = d ? (d.table_number || '') : '';
+    document.getElementById('ordCust').value = d ? (d.customer_name || '') : '';
+    document.getElementById('ordStatus').value = d ? d.status : 'ON_HOLD';
+    document.getElementById('ordPayStat').value = d ? d.payment_status : 'PENDING';
+    document.getElementById('ordPayMeth').value = d ? (d.payment_method || 'CASH') : 'CASH';
+    document.getElementById('ordSub').value = d ? d.subtotal : 0;
+    document.getElementById('ordDisc').value = d ? d.discount_amount : 0;
+    document.getElementById('ordTax').value = d ? d.tax_amount : 0;
+    openModal('orderModal');
+}
+</script>
+<?php require_once __DIR__ . '/includes/footer.php'; ?>

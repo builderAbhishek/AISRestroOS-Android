@@ -186,6 +186,9 @@ $router->get('/inventory/purchases',        [InventoryController::class, 'listPu
 $router->post('/inventory/purchases',       [InventoryController::class, 'storePurchase'],  $authTenantMiddlewares);
 $router->delete('/inventory/purchases/{id}',[InventoryController::class, 'deletePurchase'], $authTenantMiddlewares);
 $router->get('/inventory/daily-summary',    [InventoryController::class, 'dailySummary'],   $authTenantMiddlewares);
+$router->get('/inventory/bulk-stock',       [InventoryController::class, 'listBulkStock'],  $authTenantMiddlewares);
+$router->post('/inventory/bulk-stock/issue',[InventoryController::class, 'issueBulkStock'], $authTenantMiddlewares);
+$router->get('/inventory/bulk-stock/issues',[InventoryController::class, 'listBulkStockIssues'], $authTenantMiddlewares);
 
 // --- 11. REPORTS MODULE ---
 $router->get('/reports/sales',    [ReportController::class, 'sales'],    $authTenantMiddlewares);
@@ -210,6 +213,9 @@ $router->post('/restaurant/profile',  [RestaurantController::class,   'updatePro
 $router->get('/staff',                [StaffController::class,        'index'],         $authTenantMiddlewares);
 $router->post('/staff',               [StaffController::class,        'store'],         $authTenantMiddlewares);
 $router->delete('/staff/{id}',        [StaffController::class,        'destroy'],       $authTenantMiddlewares);
+$router->get('/staff-directory',      [StaffController::class,        'listDirectory'],       $authTenantMiddlewares);
+$router->post('/staff-directory',     [StaffController::class,        'saveDirectoryMember'], $authTenantMiddlewares);
+$router->delete('/staff-directory/{id}', [StaffController::class,     'deleteDirectoryMember'], $authTenantMiddlewares);
 
 // --- 15. OFFLINE REALTIME SYNC ENGINE ---
 $router->post('/sync/push', [SyncController::class, 'push'], $authTenantMiddlewares);

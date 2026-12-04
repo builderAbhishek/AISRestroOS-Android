@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AISRestroOS — Complete Restaurant Operating System &amp; Smart POS</title>
+  <meta name="description" content="Run your entire restaurant from your pocket. Offline-first Android POS, Incremental KOT Printing, 58mm/80mm Hindi Thermal Billing, Digital QR Menu, Udhaar Khata, Daily Hisaab &amp; Multi-Branch Cloud Sync." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            saffron: {
+              50: '#FFF0E6',
+              100: '#FCE3D3',
+              500: '#E8752F',
+              600: '#C85A1C',
+              700: '#A34512',
+            },
+            navy: {
+              900: '#20263A',
+              950: '#141826',
+            },
+            surface: {
+              bg: '#F8F7F5',
+              alt: '#F3F1EE',
+              border: '#E5E1DC',
+            },
+            whatsapp: '#25D366',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .bg-grid-pattern {
+      background-image: radial-gradient(rgba(232, 117, 47, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="bg-surface-bg text-[#202124] font-sans antialiased selection:bg-saffron-100 selection:text-saffron-700">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-surface-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-saffron-500 flex items-center justify-center text-white shadow-sm group-hover:bg-saffron-600 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M5 7v11a2 2 0 002 2h10a2 2 0 002-2V7M9 7V5a3 3 0 016 0v2M9 12h6M9 16h4" />
+            </svg>
+          </div>
+          <div>
+            <span class="font-display font-extrabold text-lg tracking-tight text-navy-900">AISRestro<span class="text-saffron-500">OS</span></span>
+            <span class="hidden sm:inline-block ml-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-saffron-50 text-saffron-600 border border-saffron-100">by AlagInnoSol</span>
+          </div>
+        </a>
+
+        <!-- Desktop Nav -->
+        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-[#667085]">
+          <a href="#features" class="hover:text-saffron-600 transition">Features</a>
+          <a href="#why-us" class="hover:text-saffron-600 transition">Why AISRestroOS</a>
+          <a href="#workflow" class="hover:text-saffron-600 transition">How It Works</a>
+          <a href="#faq" class="hover:text-saffron-600 transition">FAQ</a>
+        </nav>
+
+        <!-- Actions -->
+        <div class="hidden md:flex items-center gap-3">
+          <a href="/api/admin/" class="px-4 py-2 text-sm font-semibold text-navy-900 hover:text-saffron-600 transition">
+            Admin Portal
+          </a>
+          <a href="#get-started" class="px-4 py-2.5 text-sm font-semibold text-white bg-saffron-500 hover:bg-saffron-600 rounded-xl shadow-sm transition">
+            Get Started
+          </a>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" type="button" class="md:hidden p-2 rounded-lg text-navy-900 hover:bg-surface-alt" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-surface-border bg-white px-4 py-4 space-y-3">
+      <a href="#features" class="block text-sm font-medium text-navy-900 hover:text-saffron-600">Features</a>
+      <a href="#why-us" class="block text-sm font-medium text-navy-900 hover:text-saffron-600">Why AISRestroOS</a>
+      <a href="#workflow" class="block text-sm font-medium text-navy-900 hover:text-saffron-600">How It Works</a>
+      <a href="#faq" class="block text-sm font-medium text-navy-900 hover:text-saffron-600">FAQ</a>
+      <div class="pt-2 border-t border-surface-border flex flex-col gap-2">
+        <a href="/api/admin/" class="w-full text-center px-4 py-2 text-sm font-semibold text-navy-900 bg-surface-alt rounded-xl">Admin Portal</a>
+        <a href="#get-started" class="w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-saffron-500 rounded-xl">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden bg-grid-pattern pt-12 pb-16 lg:pt-20 lg:pb-24">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid lg:grid-cols-12 gap-12 items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-saffron-50 border border-saffron-100 text-saffron-600 text-xs sm:text-sm font-semibold">
+            <span class="w-2 h-2 rounded-full bg-saffron-500 animate-pulse"></span>
+            Offline-First Android POS &amp; Restaurant OS
+          </div>
+
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-navy-900 tracking-tight leading-[1.1]">
+            Run Your Entire Restaurant from <span class="text-saffron-500">Your Pocket.</span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-[#667085] max-w-2xl leading-relaxed">
+            Replace expensive desktop POS machines, paper KOT pads, udhaar notebooks, and daily registers with <strong class="text-navy-900">AISRestroOS</strong>. Built for modern Indian restaurants, cafés, dhabas, QSRs, and cloud kitchens.
+          </p>
+
+          <!-- CTA Buttons -->
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <a href="#get-started" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-saffron-500 hover:bg-saffron-600 text-white font-semibold shadow-lg shadow-saffron-500/25 transition">
+              <span>Start Free / Request Demo</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </a>
+            <a href="#features" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-surface-alt text-navy-900 font-semibold border border-surface-border shadow-sm transition">
+              <span>Explore All Modules</span>
+            </a>
+          </div>
+
+          <!-- Highlights Strip -->
+          <div class="pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm font-medium text-navy-900">
+            <div class="flex items-center gap-2 bg-white/80 px-3 py-2 rounded-lg border border-surface-border">
+              <span class="text-[#15803D]">●</span> 100% Offline Ready
+            </div>
+            <div class="flex items-center gap-2 bg-white/80 px-3 py-2 rounded-lg border border-surface-border">
+              <span class="text-saffron-500">●</span> 58mm / 80mm Print
+            </div>
+            <div class="flex items-center gap-2 bg-white/80 px-3 py-2 rounded-lg border border-surface-border">
+              <span class="text-saffron-500">●</span> Hindi / Unicode Bills
+            </div>
+            <div class="flex items-center gap-2 bg-white/80 px-3 py-2 rounded-lg border border-surface-border">
+              <span class="text-[#15803D]">●</span> Auto Cloud Sync
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Phone Mockup -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="relative w-full max-w-[340px]">
+            <!-- Decorative Glow -->
+            <div class="absolute -inset-4 bg-gradient-to-tr from-saffron-500/20 to-navy-900/10 rounded-[2.5rem] blur-2xl"></div>
+
+            <!-- Android Phone Frame -->
+            <div class="relative bg-navy-900 rounded-[2.4rem] p-3 shadow-2xl border-4 border-navy-950">
+              <div class="bg-surface-bg rounded-[1.9rem] overflow-hidden">
+                <!-- App Status & Header -->
+                <div class="bg-white px-4 pt-4 pb-3 border-b border-surface-border flex items-center justify-between">
+                  <div>
+                    <p class="text-[11px] font-medium text-[#667085]">Main Branch • Live</p>
+                    <p class="font-display font-bold text-sm text-navy-900">Spice Garden Restro</p>
+                  </div>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DCFCE7] text-[#15803D]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#15803D]"></span> PRINTER ONLINE
+                  </span>
+                </div>
+
+                <!-- App Body -->
+                <div class="p-4 space-y-3.5">
+                  <!-- Business Overview Card -->
+                  <div class="bg-gradient-to-br from-navy-900 to-navy-950 text-white rounded-2xl p-4 shadow-md">
+                    <div class="flex items-center justify-between text-xs text-slate-300">
+                      <span>Today's Sales</span>
+                      <span class="text-[#4ADE80] font-semibold">+18.4% vs Yesterday</span>
+                    </div>
+                    <div class="mt-1 flex items-baseline justify-between">
+                      <span class="font-display text-2xl font-extrabold">₹24,850</span>
+                      <span class="text-xs bg-white/10 px-2 py-0.5 rounded-md">68 Orders</span>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center text-[11px]">
+                      <div>
+                        <p class="text-slate-400">Dine-In</p>
+                        <p class="font-bold">₹16,200</p>
+                      </div>
+                      <div>
+                        <p class="text-slate-400">Takeaway</p>
+                        <p class="font-bold">₹8,650</p>
+                      </div>
+                      <div>
+                        <p class="text-slate-400">Hisaab</p>
+                        <p class="font-bold text-saffron-100">₹3,120</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Quick Actions -->
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-saffron-500 text-white rounded-xl p-3 shadow-sm">
+                      <p class="text-xs font-bold">+ New Order</p>
+                      <p class="text-[10px] text-saffron-50 mt-0.5">Dine-In / Takeaway</p>
+                    </div>
+                    <div class="bg-white border border-surface-border rounded-xl p-3">
+                      <p class="text-xs font-bold text-navy-900">On-Hold Tables</p>
+                      <p class="text-[10px] text-saffron-600 font-semibold mt-0.5">5 Running Tables</p>
+                    </div>
+                    <div class="bg-white border border-surface-border rounded-xl p-3">
+                      <p class="text-xs font-bold text-navy-900">Udhaar Khata</p>
+                      <p class="text-[10px] text-[#667085] mt-0.5">1-Tap WhatsApp</p>
+                    </div>
+                    <div class="bg-white border border-surface-border rounded-xl p-3">
+                      <p class="text-xs font-bold text-navy-900">Digital QR Menu</p>
+                      <p class="text-[10px] text-[#667085] mt-0.5">Print &amp; Share</p>
+                    </div>
+                  </div>
+
+                  <!-- Sample KOT Delta Notification -->
+                  <div class="bg-saffron-50 border border-saffron-100 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                      <p class="text-[11px] font-bold text-saffron-700">KOT #42 • Table 4 (Delta Print)</p>
+                      <p class="text-[10px] text-[#667085]">+1 पनीर टिक्का (Half), +2 बटर नान</p>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white text-saffron-600 border border-saffron-100">Printed</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ideal For Section -->
+  <section class="py-12 bg-white border-y border-surface-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <p class="text-xs font-bold uppercase tracking-wider text-saffron-600">Built For Every Food Business</p>
+        <h2 class="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-navy-900">One Operating System, Multiple Formats</h2>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="p-5 rounded-2xl bg-surface-bg border border-surface-border">
+          <div class="w-10 h-10 rounded-xl bg-saffron-100 text-saffron-600 flex items-center justify-center font-bold text-lg mb-3">🍽️</div>
+          <h3 class="font-display font-bold text-navy-900">Dine-In &amp; Family Dhabas</h3>
+          <p class="mt-1.5 text-sm text-[#667085]">Visual table management, Hold/Resume running orders, and incremental KOT printing.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-surface-bg border border-surface-border">
+          <div class="w-10 h-10 rounded-xl bg-saffron-100 text-saffron-600 flex items-center justify-center font-bold text-lg mb-3">☕</div>
+          <h3 class="font-display font-bold text-navy-900">Cafés, Bakeries &amp; QSRs</h3>
+          <p class="mt-1.5 text-sm text-[#667085]">Super-fast takeaway billing, Half/Full item variants, and instant Digital QR Menus.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-surface-bg border border-surface-border">
+          <div class="w-10 h-10 rounded-xl bg-saffron-100 text-saffron-600 flex items-center justify-center font-bold text-lg mb-3">🥡</div>
+          <h3 class="font-display font-bold text-navy-900">Cloud Kitchens</h3>
+          <p class="mt-1.5 text-sm text-[#667085]">Track every order, monitor stock availability, and log daily raw material purchases.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-surface-bg border border-surface-border">
+          <div class="w-10 h-10 rounded-xl bg-saffron-100 text-saffron-600 flex items-center justify-center font-bold text-lg mb-3">🏢</div>
+          <h3 class="font-display font-bold text-navy-900">Multi-Branch Chains</h3>
+          <p class="mt-1.5 text-sm text-[#667085]">Centralized cloud backend, role-based staff accounts, and Super Admin web portal.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Features & Modules -->
+  <section id="features" class="py-16 lg:py-24">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mx-auto text-center mb-14">
+        <span class="text-xs font-bold uppercase tracking-wider text-saffron-600">Everything Included</span>
+        <h2 class="mt-2 font-display text-3xl sm:text-4xl font-extrabold text-navy-900">8 Powerful Modules in One App</h2>
+        <p class="mt-3 text-[#667085]">No more juggling 4–5 different apps or paper registers. Every part of your restaurant operations works together seamlessly.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Module 1 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Smart POS &amp; Tables</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">Dine-In, Takeaway &amp; Delivery modes. Grid or Compact list view, item variants (Half/Full), discounts, GST &amp; Hold/Resume tables.</p>
+        </div>
+
+        <!-- Module 2 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Hindi Thermal Printing</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">Supports 58mm &amp; 80mm Bluetooth printers. Bitmap ESC/POS rendering prints crisp Hindi/Devanagari text, GSTIN headers &amp; QR codes.</p>
+        </div>
+
+        <!-- Module 3 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Incremental KOT Delta</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">When guests add extra items to a running table, AISRestroOS prints only the newly added items to the kitchen—zero duplicate dishes.</p>
+        </div>
+
+        <!-- Module 4 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-[#F0FDF4] text-[#15803D] flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Udhaar Khata &amp; CRM</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">Track regular customers, pending credit balances, and settlements. Send polite 1-tap WhatsApp payment reminders directly.</p>
+        </div>
+
+        <!-- Module 5 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Daily Hisaab Tracker</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">Log daily milk, vegetables, gas, packaging, and staff expenses with smart auto-suggestions to know your true net profit every night.</p>
+        </div>
+
+        <!-- Module 6 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Digital QR Menu</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">Generate your restaurant's live QR menu instantly. Print the QR standee on your thermal printer or share it on WhatsApp.</p>
+        </div>
+
+        <!-- Module 7 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Insights &amp; Stock Reports</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">Today vs. Yesterday sales, top-selling dishes, item-wise revenue, expense summaries, and 1-tap out-of-stock toggles.</p>
+        </div>
+
+        <!-- Module 8 -->
+        <div class="bg-white rounded-2xl p-6 border border-surface-border shadow-sm hover:shadow-md hover:border-saffron-500/40 transition">
+          <div class="w-11 h-11 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-navy-900">Offline-First Cloud Sync</h3>
+          <p class="mt-2 text-sm text-[#667085] leading-relaxed">Local SQLite database keeps billing running even with zero internet. Auto-syncs to your cloud server as soon as connectivity returns.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why AISRestroOS (Pain Point Comparison) -->
+  <section id="why-us" class="py-16 bg-navy-900 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mx-auto text-center mb-12">
+        <span class="text-xs font-bold uppercase tracking-wider text-saffron-500">Why Restaurants Switch</span>
+        <h2 class="mt-2 font-display text-3xl sm:text-4xl font-extrabold">Traditional POS vs. AISRestroOS</h2>
+        <p class="mt-3 text-slate-300">Built specifically to solve real-world chaos in busy kitchens and billing counters.</p>
+      </div>
+
+      <div class="overflow-hidden rounded-2xl border border-white/10 bg-navy-950/60 shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
+                <th class="py-4 px-6">Restaurant Pain Point</th>
+                <th class="py-4 px-6">How AISRestroOS Solves It</th>
+                <th class="py-4 px-6">Business Impact</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-sm">
+              <tr class="hover:bg-white/5 transition">
+                <td class="py-4 px-6 font-semibold text-white">Expensive POS Hardware</td>
+                <td class="py-4 px-6 text-slate-300">Runs on any Android 7.0+ phone or tablet + standard Bluetooth printer.</td>
+                <td class="py-4 px-6 text-[#4ADE80] font-semibold">Zero heavy capex — start in minutes</td>
+              </tr>
+              <tr class="hover:bg-white/5 transition">
+                <td class="py-4 px-6 font-semibold text-white">Internet Dropouts During Rush</td>
+                <td class="py-4 px-6 text-slate-300">Offline-first local database with automatic background delta sync.</td>
+                <td class="py-4 px-6 text-[#4ADE80] font-semibold">100% uptime — billing never stops</td>
+              </tr>
+              <tr class="hover:bg-white/5 transition">
+                <td class="py-4 px-6 font-semibold text-white">Kitchen Confusion &amp; Missed Items</td>
+                <td class="py-4 px-6 text-slate-300">Incremental KOT Delta Printing prints only newly added items.</td>
+                <td class="py-4 px-6 text-[#4ADE80] font-semibold">Faster prep, zero duplicate dishes</td>
+              </tr>
+              <tr class="hover:bg-white/5 transition">
+                <td class="py-4 px-6 font-semibold text-white">Unbilled Credit (Udhaar) Leakage</td>
+                <td class="py-4 px-6 text-slate-300">Built-in Udhaar Khata ledger with 1-tap WhatsApp reminders.</td>
+                <td class="py-4 px-6 text-[#4ADE80] font-semibold">Faster cash recovery, zero forgotten dues</td>
+              </tr>
+              <tr class="hover:bg-white/5 transition">
+                <td class="py-4 px-6 font-semibold text-white">No Clarity on Real Daily Profit</td>
+                <td class="py-4 px-6 text-slate-300">Daily Hisaab tracks raw material purchases &amp; expenses alongside sales.</td>
+                <td class="py-4 px-6 text-[#4ADE80] font-semibold">Know your true net margin every night</td>
+              </tr>
+              <tr class="hover:bg-white/5 transition">
+                <td class="py-4 px-6 font-semibold text-white">Regional Language Print Issues</td>
+                <td class="py-4 px-6 text-slate-300">Bitmap-based ESC/POS printing supports Hindi / Unicode cleanly.</td>
+                <td class="py-4 px-6 text-[#4ADE80] font-semibold">Clear, readable bills for staff &amp; guests</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daily Workflow Section -->
+  <section id="workflow" class="py-16 lg:py-24">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mx-auto text-center mb-14">
+        <span class="text-xs font-bold uppercase tracking-wider text-saffron-600">Effortless Operations</span>
+        <h2 class="mt-2 font-display text-3xl sm:text-4xl font-extrabold text-navy-900">How Your Entire Day Runs on Autopilot</h2>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="relative bg-white rounded-2xl p-6 border border-surface-border">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-saffron-500 text-white font-display font-bold text-sm mb-4">1</span>
+          <h3 class="font-display font-bold text-navy-900">Morning Opening (2 Min)</h3>
+          <p class="mt-2 text-sm text-[#667085]">Open the app—auto-connects to your saved Bluetooth printer. Check Stock Summary and mark out-of-stock dishes in one tap.</p>
+        </div>
+        <div class="relative bg-white rounded-2xl p-6 border border-surface-border">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-saffron-500 text-white font-display font-bold text-sm mb-4">2</span>
+          <h3 class="font-display font-bold text-navy-900">Peak Hour Ordering</h3>
+          <p class="mt-2 text-sm text-[#667085]">Pick Dine-In table or Takeaway, choose Half/Full variants, put order On Hold and fire KOT. Updates print only new delta items.</p>
+        </div>
+        <div class="relative bg-white rounded-2xl p-6 border border-surface-border">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-saffron-500 text-white font-display font-bold text-sm mb-4">3</span>
+          <h3 class="font-display font-bold text-navy-900">Fast Checkout &amp; Billing</h3>
+          <p class="mt-2 text-sm text-[#667085]">Apply discounts or GST, select Cash, UPI, Card, or Udhaar, and print a crisp 58mm/80mm invoice with your header &amp; QR code.</p>
+        </div>
+        <div class="relative bg-white rounded-2xl p-6 border border-surface-border">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-saffron-500 text-white font-display font-bold text-sm mb-4">4</span>
+          <h3 class="font-display font-bold text-navy-900">Nightly Closing (5 Min)</h3>
+          <p class="mt-2 text-sm text-[#667085]">Log milk, veggies &amp; gas in Daily Hisaab, review Today vs. Yesterday insights, and send WhatsApp reminders from Udhaar Khata.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section id="faq" class="py-16 bg-white border-t border-surface-border">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-10">
+        <span class="text-xs font-bold uppercase tracking-wider text-saffron-600">Got Questions?</span>
+        <h2 class="mt-2 font-display text-3xl font-extrabold text-navy-900">Frequently Asked Questions</h2>
+      </div>
+
+      <div class="space-y-3" id="faq-list">
+        <div class="border border-surface-border rounded-2xl bg-surface-bg overflow-hidden">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between px-6 py-4 text-left font-display font-bold text-navy-900">
+            <span>Does AISRestroOS work without internet?</span>
+            <span class="faq-icon text-saffron-600 text-xl">+</span>
+          </button>
+          <div class="faq-content hidden px-6 pb-4 text-sm text-[#667085]">
+            Yes! AISRestroOS is offline-first. You can take orders, print KOTs, generate bills, and record Udhaar/Hisaab with zero internet. Everything syncs automatically to the cloud once your connection is back.
+          </div>
+        </div>
+
+        <div class="border border-surface-border rounded-2xl bg-surface-bg overflow-hidden">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between px-6 py-4 text-left font-display font-bold text-navy-900">
+            <span>Which thermal printers are supported?</span>
+            <span class="faq-icon text-saffron-600 text-xl">+</span>
+          </button>
+          <div class="faq-content hidden px-6 pb-4 text-sm text-[#667085]">
+            Any standard 58mm (2-inch) or 80mm (3-inch) Bluetooth ESC/POS thermal printer works seamlessly. You can also print Hindi / Devanagari item names cleanly without garbled fonts.
+          </div>
+        </div>
+
+        <div class="border border-surface-border rounded-2xl bg-surface-bg overflow-hidden">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between px-6 py-4 text-left font-display font-bold text-navy-900">
+            <span>What is Incremental KOT Delta Printing?</span>
+            <span class="faq-icon text-saffron-600 text-xl">+</span>
+          </button>
+          <div class="faq-content hidden px-6 pb-4 text-sm text-[#667085]">
+            When a dine-in table is already running (On Hold) and the guest orders 2 extra rotis or a starter, AISRestroOS remembers what was already sent to the kitchen and prints only the newly added items.
+          </div>
+        </div>
+
+        <div class="border border-surface-border rounded-2xl bg-surface-bg overflow-hidden">
+          <button type="button" class="faq-toggle w-full flex items-center justify-between px-6 py-4 text-left font-display font-bold text-navy-900">
+            <span>Can I manage multiple branches and staff?</span>
+            <span class="faq-icon text-saffron-600 text-xl">+</span>
+          </button>
+          <div class="faq-content hidden px-6 pb-4 text-sm text-[#667085]">
+            Yes. AISRestroOS supports multi-branch restaurant accounts, role-based staff logins, and a centralized web Super Admin portal for monitoring all branches in real time.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Banner -->
+  <section id="get-started" class="py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="bg-gradient-to-br from-saffron-500 to-saffron-600 rounded-3xl p-8 sm:p-12 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-8">
+        <div class="space-y-3 text-center md:text-left">
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Ready to Upgrade Your Restaurant?</h2>
+          <p class="text-saffron-50 max-w-xl text-sm sm:text-base">
+            Start using AISRestroOS on your Android phone or tablet today. Fast setup, zero bulky hardware, and complete control over your billing, kitchen, and profits.
+          </p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+          <a href="/api/admin/" class="px-6 py-3.5 rounded-xl bg-navy-900 hover:bg-navy-950 text-white font-semibold text-sm text-center shadow-md transition">
+            Open Admin Portal
+          </a>
+          <a href="mailto:support@alaginnosol.in?subject=AISRestroOS%20Demo%20Request" class="px-6 py-3.5 rounded-xl bg-white hover:bg-saffron-50 text-saffron-600 font-semibold text-sm text-center shadow-md transition">
+            Contact for Demo
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-navy-950 text-slate-400 py-10 border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-bold text-white">AISRestro<span class="text-saffron-500">OS</span></span>
+        <span>•</span>
+        <span>Powered by <strong class="text-slate-200">AlagInnoSol</strong></span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="#features" class="hover:text-white transition">Features</a>
+        <a href="#workflow" class="hover:text-white transition">How It Works</a>
+        <a href="/api/admin/" class="hover:text-white transition">Super Admin</a>
+      </div>
+      <p class="text-xs text-slate-500">&copy; <span id="year"></span> AlagInnoSol. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Dynamic year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Mobile menu toggle
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    menuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // FAQ accordion
+    document.querySelectorAll('.faq-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const content = btn.nextElementSibling;
+        const icon = btn.querySelector('.faq-icon');
+        const isHidden = content.classList.contains('hidden');
+        content.classList.toggle('hidden');
+        icon.textContent = isHidden ? '−' : '+';
+      });
+    });
+  </script>
+</body>
+</html>

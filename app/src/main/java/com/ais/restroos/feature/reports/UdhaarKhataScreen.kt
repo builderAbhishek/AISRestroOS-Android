@@ -418,7 +418,7 @@ fun UdhaarKhataScreen(
                                             onClick = {
                                                 val cleanMob = cust.mobileNumber.filter { it.isDigit() }.takeLast(10)
                                                 val amtStr = DecimalFormat("#,##0").format(cust.udhaarBalance)
-                                                val msg = "Namaste ${cust.name} ji, *$restroName* se payment reminder: aapka ₹$amtStr ka Udhaar (Khata) pending hai. Kripya jaldi clear karne ki kripa karein. Dhanyavaad!"
+                                                val msg = "Hello ${cust.name}, payment reminder from *$restroName*: your pending credit (Udhaar) balance is ₹$amtStr. Kindly clear it at your earliest convenience. Thank you!"
                                                 val waUrl = "https://wa.me/91$cleanMob?text=${URLEncoder.encode(msg, "UTF-8")}"
                                                 try {
                                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl)))

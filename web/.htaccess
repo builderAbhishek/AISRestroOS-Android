@@ -1,0 +1,13 @@
+# AISRestroOS Root Domain Rewrite Rules (https://restro.alaginnosol.in/)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Route https://restro.alaginnosol.in/?r=RESTRO_ID to the Digital QR Menu
+    RewriteCond %{QUERY_STRING} (^|&)r=[^&]+ [NC]
+    RewriteRule ^$ menu.php [QSA,L]
+
+    # Also support https://restro.alaginnosol.in/menu?r=RESTRO_ID
+    RewriteRule ^menu/?$ menu.php [QSA,L]
+</IfModule>
+
+Options -Indexes

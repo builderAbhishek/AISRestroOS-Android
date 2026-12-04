@@ -7,6 +7,7 @@ use AISRestro\Core\Response;
 use AISRestro\Core\Database;
 use AISRestro\Core\UUID;
 use AISRestro\Core\Validator;
+use AISRestro\Core\FeatureFlags;
 
 class InventoryController
 {
@@ -221,6 +222,7 @@ class InventoryController
      */
     public function listPurchases(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'daily_hisaab');
         $restaurantId = $request->getAttribute('restaurant_id');
         $date = $request->query('date');
         $fromDate = $request->query('from_date');
@@ -228,7 +230,9 @@ class InventoryController
         $vendor = $request->query('vendor');
 
         $query = "SELECT id, restaurant_id, branch_id, item_name, category, quantity, unit, 
-                         vendor_name, amount, payment_mode, expense_type, purchase_date, notes, created_at 
+                         vendor_name, amount, payment_mode, expense_type,
+                         COALESCE(purchase_scope, 'DAILY_USE') AS purchase_scope, bulk_item_id,
+                         purchase_date, notes, created_at 
                   FROM daily_purchases 
                   WHERE restaurant_id = :restro";
         $params = ['restro' => $restaurantId];
@@ -260,9 +264,11 @@ class InventoryController
                     'unit'          => (string)$row['unit'],
                     'vendor_name'   => (string)($row['vendor_name'] ?? 'Local Market'),
                     'amount'        => (float)$row['amount'],
-                    'payment_mode'  => (string)$row['payment_mode'],
-                    'expense_type'  => (string)$row['expense_type'],
-                    'purchase_date' => (string)$row['purchase_date'],
+                    'payment_mode'   => (string)$row['payment_mode'],
+                    'expense_type'   => (string)$row['expense_type'],
+                    'purchase_scope' => (string)($row['purchase_scope'] ?? 'DAILY_USE'),
+                    'bulk_item_id'   => $row['bulk_item_id'] ? (string)$row['bulk_item_id'] : null,
+                    'purchase_date'  => (string)$row['purchase_date'],
                     'notes'         => (string)($row['notes'] ?? ''),
                     'created_at'    => (string)$row['created_at'],
                 ];
@@ -280,6 +286,7 @@ class InventoryController
      */
     public function storePurchase(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'daily_hisaab');
         $restaurantId = $request->getAttribute('restaurant_id');
         $branchId     = $request->getAttribute('branch_id');
         $user         = $request->getAttribute('user');
@@ -302,21 +309,100 @@ class InventoryController
         $unit         = !empty($input['unit']) ? trim($input['unit']) : 'kg';
         $vendorName   = !empty($input['vendor_name']) ? trim($input['vendor_name']) : 'Local Market';
         $amount       = (float)$input['amount'];
-        $paymentMode  = !empty($input['payment_mode']) ? strtoupper(trim($input['payment_mode'])) : 'CASH';
-        $expenseType  = !empty($input['expense_type']) ? strtoupper(trim($input['expense_type'])) : 'PURCHASE';
-        $purchaseDate = !empty($input['purchase_date']) ? trim($input['purchase_date']) : date('Y-m-d');
-        $notes        = !empty($input['notes']) ? trim($input['notes']) : null;
+        $paymentMode   = !empty($input['payment_mode']) ? strtoupper(trim($input['payment_mode'])) : 'CASH';
+        $expenseType   = !empty($input['expense_type']) ? strtoupper(trim($input['expense_type'])) : 'PURCHASE';
+        $rawScope      = !empty($input['purchase_scope']) ? strtoupper(trim($input['purchase_scope'])) : 'DAILY_USE';
+        $purchaseScope = ($rawScope === 'BULK_STOCK') ? 'BULK_STOCK' : 'DAILY_USE';
+        $purchaseDate  = !empty($input['purchase_date']) ? trim($input['purchase_date']) : date('Y-m-d');
+        $notes         = !empty($input['notes']) ? trim($input['notes']) : null;
+        $bulkItemId    = null;
+
+        Database::beginTransaction();
 
         try {
+            if ($purchaseScope === 'BULK_STOCK') {
+                $existingBulk = Database::fetchOne(
+                    "SELECT id, total_purchased_qty, current_stock, total_spent
+                     FROM bulk_stock_items
+                     WHERE restaurant_id = :restro
+                       AND LOWER(TRIM(item_name)) = LOWER(:name)
+                       AND LOWER(TRIM(unit)) = LOWER(:unit)
+                     LIMIT 1" . Database::forUpdate(),
+                    [
+                        'restro' => $restaurantId,
+                        'name'   => $itemName,
+                        'unit'   => $unit,
+                    ]
+                );
+
+                if ($existingBulk) {
+                    $bulkItemId = (string)$existingBulk['id'];
+                    $newTotalQty = (float)$existingBulk['total_purchased_qty'] + $quantity;
+                    $newCurrent  = (float)$existingBulk['current_stock'] + $quantity;
+                    $newSpent    = (float)$existingBulk['total_spent'] + $amount;
+                    $newAvgCost  = $newTotalQty > 0 ? round($newSpent / $newTotalQty, 2) : 0.0;
+
+                    Database::execute(
+                        "UPDATE bulk_stock_items
+                         SET total_purchased_qty = :tqty,
+                             current_stock = :cstock,
+                             total_spent = :tspent,
+                             avg_unit_cost = :avg,
+                             last_vendor_name = :vendor,
+                             last_purchase_date = :pdate,
+                             updated_at = CURRENT_TIMESTAMP
+                         WHERE id = :id",
+                        [
+                            'tqty'   => $newTotalQty,
+                            'cstock' => $newCurrent,
+                            'tspent' => $newSpent,
+                            'avg'    => $newAvgCost,
+                            'vendor' => $vendorName,
+                            'pdate'  => $purchaseDate,
+                            'id'     => $bulkItemId,
+                        ]
+                    );
+                } else {
+                    $bulkItemId = 'BULK-' . strtoupper(substr(UUID::v4(), 0, 8));
+                    $avgCost = $quantity > 0 ? round($amount / $quantity, 2) : 0.0;
+
+                    Database::execute(
+                        "INSERT INTO bulk_stock_items (
+                            id, restaurant_id, branch_id, item_name, category, unit,
+                            total_purchased_qty, current_stock, total_spent, avg_unit_cost,
+                            last_vendor_name, last_purchase_date, created_at, updated_at
+                         ) VALUES (
+                            :id, :restro, :branch, :name, :cat, :unit,
+                            :tqty, :cstock, :tspent, :avg,
+                            :vendor, :pdate, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                         )",
+                        [
+                            'id'     => $bulkItemId,
+                            'restro' => $restaurantId,
+                            'branch' => $branchId,
+                            'name'   => $itemName,
+                            'cat'    => $category,
+                            'unit'   => $unit,
+                            'tqty'   => $quantity,
+                            'cstock' => $quantity,
+                            'tspent' => $amount,
+                            'avg'    => $avgCost,
+                            'vendor' => $vendorName,
+                            'pdate'  => $purchaseDate,
+                        ]
+                    );
+                }
+            }
+
             Database::execute(
                 "INSERT INTO daily_purchases (
                     id, restaurant_id, branch_id, item_name, category, quantity, unit,
-                    vendor_name, amount, payment_mode, expense_type, purchase_date, notes,
-                    created_by_user_id, created_at, updated_at
+                    vendor_name, amount, payment_mode, expense_type, purchase_scope, bulk_item_id,
+                    purchase_date, notes, created_by_user_id, created_at, updated_at
                  ) VALUES (
                     :id, :restro, :branch, :item, :cat, :qty, :unit,
-                    :vendor, :amt, :mode, :etype, :pdate, :notes,
-                    :uid, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                    :vendor, :amt, :mode, :etype, :pscope, :bid,
+                    :pdate, :notes, :uid, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
                  )",
                 [
                     'id'     => $id,
@@ -330,26 +416,33 @@ class InventoryController
                     'amt'    => $amount,
                     'mode'   => $paymentMode,
                     'etype'  => $expenseType,
+                    'pscope' => $purchaseScope,
+                    'bid'    => $bulkItemId,
                     'pdate'  => $purchaseDate,
                     'notes'  => $notes,
                     'uid'    => $userId,
                 ]
             );
 
+            Database::commit();
+
             Response::success([
-                'id'            => $id,
-                'item_name'     => $itemName,
-                'category'      => $category,
-                'quantity'      => $quantity,
-                'unit'          => $unit,
-                'vendor_name'   => $vendorName,
-                'amount'        => $amount,
-                'payment_mode'  => $paymentMode,
-                'expense_type'  => $expenseType,
-                'purchase_date' => $purchaseDate,
-                'notes'         => $notes ?: '',
+                'id'             => $id,
+                'item_name'      => $itemName,
+                'category'       => $category,
+                'quantity'       => $quantity,
+                'unit'           => $unit,
+                'vendor_name'    => $vendorName,
+                'amount'         => $amount,
+                'payment_mode'   => $paymentMode,
+                'expense_type'   => $expenseType,
+                'purchase_scope' => $purchaseScope,
+                'bulk_item_id'   => $bulkItemId,
+                'purchase_date'  => $purchaseDate,
+                'notes'          => $notes ?: '',
             ], 'Purchase recorded successfully', 201);
         } catch (\Exception $e) {
+            Database::rollBack();
             Response::error('Failed to save purchase: ' . $e->getMessage(), 500);
         }
     }
@@ -367,13 +460,49 @@ class InventoryController
         }
 
         try {
+            Database::beginTransaction();
+
+            $existing = Database::fetchOne(
+                "SELECT id, quantity, amount, COALESCE(purchase_scope, 'DAILY_USE') AS purchase_scope, bulk_item_id
+                 FROM daily_purchases WHERE id = :id AND restaurant_id = :restro LIMIT 1",
+                ['id' => $id, 'restro' => $restaurantId]
+            );
+
+            if ($existing && $existing['purchase_scope'] === 'BULK_STOCK' && !empty($existing['bulk_item_id'])) {
+                $bulk = Database::fetchOne(
+                    "SELECT id, total_purchased_qty, current_stock, total_spent
+                     FROM bulk_stock_items WHERE id = :bid AND restaurant_id = :restro LIMIT 1" . Database::forUpdate(),
+                    ['bid' => $existing['bulk_item_id'], 'restro' => $restaurantId]
+                );
+                if ($bulk) {
+                    $newTotalQty = max(0.0, (float)$bulk['total_purchased_qty'] - (float)$existing['quantity']);
+                    $newCurrent  = max(0.0, (float)$bulk['current_stock'] - (float)$existing['quantity']);
+                    $newSpent    = max(0.0, (float)$bulk['total_spent'] - (float)$existing['amount']);
+                    $newAvgCost  = $newTotalQty > 0 ? round($newSpent / $newTotalQty, 2) : 0.0;
+                    Database::execute(
+                        "UPDATE bulk_stock_items
+                         SET total_purchased_qty = :tqty, current_stock = :cstock, total_spent = :tspent, avg_unit_cost = :avg, updated_at = CURRENT_TIMESTAMP
+                         WHERE id = :bid",
+                        [
+                            'tqty'   => $newTotalQty,
+                            'cstock' => $newCurrent,
+                            'tspent' => $newSpent,
+                            'avg'    => $newAvgCost,
+                            'bid'    => $bulk['id'],
+                        ]
+                    );
+                }
+            }
+
             Database::execute(
                 "DELETE FROM daily_purchases WHERE id = :id AND restaurant_id = :restro",
                 ['id' => $id, 'restro' => $restaurantId]
             );
 
+            Database::commit();
             Response::success(['id' => $id], 'Purchase record deleted successfully');
         } catch (\Exception $e) {
+            Database::rollBack();
             Response::error('Failed to delete purchase record: ' . $e->getMessage(), 500);
         }
     }
@@ -436,6 +565,238 @@ class InventoryController
             ], 'Daily summary retrieved successfully');
         } catch (\Exception $e) {
             Response::error('Failed to compute daily summary: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * GET /inventory/bulk-stock
+     * List all bulk store items with remaining stock & average unit cost
+     */
+    public function listBulkStock(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'daily_hisaab');
+        $restaurantId = $request->getAttribute('restaurant_id');
+
+        try {
+            $rows = Database::fetchAll(
+                "SELECT id, item_name, category, unit, total_purchased_qty, current_stock,
+                        total_spent, avg_unit_cost, last_vendor_name, last_purchase_date, updated_at
+                 FROM bulk_stock_items
+                 WHERE restaurant_id = :restro
+                 ORDER BY updated_at DESC, item_name ASC",
+                ['restro' => $restaurantId]
+            );
+
+            $data = array_map(function ($row) {
+                $totalPurchased = (float)$row['total_purchased_qty'];
+                $currentStock   = (float)$row['current_stock'];
+                return [
+                    'id'                  => (string)$row['id'],
+                    'item_name'           => (string)$row['item_name'],
+                    'category'            => (string)($row['category'] ?? 'Bulk Store'),
+                    'unit'                => (string)$row['unit'],
+                    'total_purchased_qty' => $totalPurchased,
+                    'current_stock'       => $currentStock,
+                    'total_issued_qty'    => max(0.0, $totalPurchased - $currentStock),
+                    'total_spent'         => (float)$row['total_spent'],
+                    'avg_unit_cost'       => (float)$row['avg_unit_cost'],
+                    'last_vendor_name'    => (string)($row['last_vendor_name'] ?? ''),
+                    'last_purchase_date'  => (string)($row['last_purchase_date'] ?? ''),
+                    'updated_at'          => (string)$row['updated_at'],
+                ];
+            }, $rows);
+
+            Response::success($data, 'Bulk stock items retrieved successfully');
+        } catch (\Exception $e) {
+            Response::error('Failed to load bulk stock: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * POST /inventory/bulk-stock/issue
+     * Issue bulk stock to a staff member / kitchen
+     */
+    public function issueBulkStock(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'daily_hisaab');
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $branchId     = $request->getAttribute('branch_id');
+        $user         = $request->getAttribute('user');
+        $userId       = $user ? $user['id'] : null;
+        $input        = $request->input();
+
+        $validator = Validator::make($input, [
+            'bulk_item_id'   => 'required',
+            'quantity'       => 'required|numeric',
+            'issued_to_name' => 'required|min:1',
+        ]);
+
+        if ($validator->fails()) {
+            Response::error('Validation failed', 422, $validator->errors());
+            return;
+        }
+
+        $bulkItemId    = trim((string)$input['bulk_item_id']);
+        $qty           = (float)$input['quantity'];
+        $issuedToName  = trim((string)$input['issued_to_name']);
+        $issuedToUid   = isset($input['issued_to_user_id']) && is_numeric($input['issued_to_user_id']) ? (int)$input['issued_to_user_id'] : null;
+        $issueDate     = !empty($input['issue_date']) ? trim((string)$input['issue_date']) : date('Y-m-d');
+        $notes         = !empty($input['notes']) ? trim((string)$input['notes']) : null;
+
+        if ($qty <= 0) {
+            Response::error('Quantity must be greater than 0', 422);
+            return;
+        }
+
+        Database::beginTransaction();
+
+        try {
+            $bulk = Database::fetchOne(
+                "SELECT id, item_name, unit, current_stock, avg_unit_cost
+                 FROM bulk_stock_items
+                 WHERE id = :id AND restaurant_id = :restro
+                 LIMIT 1" . Database::forUpdate(),
+                ['id' => $bulkItemId, 'restro' => $restaurantId]
+            );
+
+            if (!$bulk) {
+                Database::rollBack();
+                Response::notFound('Bulk stock item not found');
+                return;
+            }
+
+            $available = (float)$bulk['current_stock'];
+            if ($qty > $available + 0.0001) {
+                Database::rollBack();
+                Response::error("Insufficient stock! Available: {$available} {$bulk['unit']}", 422);
+                return;
+            }
+
+            $newStock  = max(0.0, round($available - $qty, 3));
+            $unitCost  = (float)$bulk['avg_unit_cost'];
+            $totalCost = round($qty * $unitCost, 2);
+            $issueId   = 'ISS-' . strtoupper(substr(UUID::v4(), 0, 8));
+
+            Database::execute(
+                "UPDATE bulk_stock_items
+                 SET current_stock = :cstock, updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id",
+                ['cstock' => $newStock, 'id' => $bulkItemId]
+            );
+
+            Database::execute(
+                "INSERT INTO bulk_stock_issues (
+                    id, restaurant_id, branch_id, bulk_item_id, item_name,
+                    quantity, unit, unit_cost, total_cost,
+                    issued_to_name, issued_to_user_id, issue_date, notes,
+                    created_by_user_id, created_at
+                 ) VALUES (
+                    :id, :restro, :branch, :bid, :iname,
+                    :qty, :unit, :ucost, :tcost,
+                    :toname, :touid, :idate, :notes,
+                    :uid, CURRENT_TIMESTAMP
+                 )",
+                [
+                    'id'     => $issueId,
+                    'restro' => $restaurantId,
+                    'branch' => $branchId,
+                    'bid'    => $bulkItemId,
+                    'iname'  => $bulk['item_name'],
+                    'qty'    => $qty,
+                    'unit'   => $bulk['unit'],
+                    'ucost'  => $unitCost,
+                    'tcost'  => $totalCost,
+                    'toname' => $issuedToName,
+                    'touid'  => $issuedToUid,
+                    'idate'  => $issueDate,
+                    'notes'  => $notes,
+                    'uid'    => $userId,
+                ]
+            );
+
+            Database::commit();
+
+            Response::success([
+                'id'                => $issueId,
+                'bulk_item_id'      => $bulkItemId,
+                'item_name'         => (string)$bulk['item_name'],
+                'quantity'          => $qty,
+                'unit'              => (string)$bulk['unit'],
+                'unit_cost'         => $unitCost,
+                'total_cost'        => $totalCost,
+                'issued_to_name'    => $issuedToName,
+                'issued_to_user_id' => $issuedToUid,
+                'issue_date'        => $issueDate,
+                'notes'             => $notes ?: '',
+                'remaining_stock'   => $newStock,
+            ], 'Stock issued successfully', 201);
+        } catch (\Exception $e) {
+            Database::rollBack();
+            Response::error('Failed to issue stock: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * GET /inventory/bulk-stock/issues
+     * List bulk stock issue history with optional item/staff/date filters
+     */
+    public function listBulkStockIssues(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'daily_hisaab');
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $bulkItemId   = $request->query('bulk_item_id');
+        $staff        = $request->query('staff');
+        $date         = $request->query('date');
+        $fromDate     = $request->query('from_date');
+        $toDate       = $request->query('to_date');
+
+        $query = "SELECT id, bulk_item_id, item_name, quantity, unit, unit_cost, total_cost,
+                         issued_to_name, issued_to_user_id, issue_date, notes, created_at
+                  FROM bulk_stock_issues
+                  WHERE restaurant_id = :restro";
+        $params = ['restro' => $restaurantId];
+
+        if (!empty($bulkItemId)) {
+            $query .= " AND bulk_item_id = :bid";
+            $params['bid'] = trim((string)$bulkItemId);
+        }
+        if (!empty($staff)) {
+            $query .= " AND issued_to_name LIKE :staff";
+            $params['staff'] = '%' . trim((string)$staff) . '%';
+        }
+        if (!empty($date)) {
+            $query .= " AND issue_date = :idate";
+            $params['idate'] = trim((string)$date);
+        } elseif (!empty($fromDate) && !empty($toDate)) {
+            $query .= " AND issue_date BETWEEN :fdate AND :tdate";
+            $params['fdate'] = trim((string)$fromDate);
+            $params['tdate'] = trim((string)$toDate);
+        }
+
+        $query .= " ORDER BY issue_date DESC, created_at DESC LIMIT 300";
+
+        try {
+            $rows = Database::fetchAll($query, $params);
+            $data = array_map(function ($row) {
+                return [
+                    'id'                => (string)$row['id'],
+                    'bulk_item_id'      => (string)$row['bulk_item_id'],
+                    'item_name'         => (string)$row['item_name'],
+                    'quantity'          => (float)$row['quantity'],
+                    'unit'              => (string)$row['unit'],
+                    'unit_cost'         => (float)$row['unit_cost'],
+                    'total_cost'        => (float)$row['total_cost'],
+                    'issued_to_name'    => (string)$row['issued_to_name'],
+                    'issued_to_user_id' => $row['issued_to_user_id'] ? (int)$row['issued_to_user_id'] : null,
+                    'issue_date'        => (string)$row['issue_date'],
+                    'notes'             => (string)($row['notes'] ?? ''),
+                    'created_at'        => (string)$row['created_at'],
+                ];
+            }, $rows);
+
+            Response::success($data, 'Bulk stock issues retrieved successfully');
+        } catch (\Exception $e) {
+            Response::error('Failed to load bulk stock issues: ' . $e->getMessage(), 500);
         }
     }
 }

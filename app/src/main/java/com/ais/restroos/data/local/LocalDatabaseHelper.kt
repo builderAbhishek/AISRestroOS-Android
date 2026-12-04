@@ -397,9 +397,9 @@ class LocalDatabaseHelper private constructor(private val context: Context) : SQ
                     if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
                         trimmed
                     } else if (trimmed.startsWith("/")) {
-                        "https://restro.trakiyo.in/api$trimmed"
+                        "https://restro.alaginnosol.in/api$trimmed"
                     } else {
-                        "https://restro.trakiyo.in/api/$trimmed"
+                        "https://restro.alaginnosol.in/api/$trimmed"
                     }
                 } else null
 

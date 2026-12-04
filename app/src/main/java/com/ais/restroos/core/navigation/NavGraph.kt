@@ -1,6 +1,7 @@
 package com.ais.restroos.core.navigation
 
 import android.widget.Toast
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,6 +78,7 @@ import com.ais.restroos.feature.pos.CartScreen
 import com.ais.restroos.feature.pos.OrderPreferencesScreen
 import com.ais.restroos.feature.printer.PrinterSetupScreen
 import com.ais.restroos.feature.printer.PrinterViewModel
+import com.ais.restroos.feature.reports.BulkStockScreen
 import com.ais.restroos.feature.reports.DailyHisaabScreen
 import com.ais.restroos.feature.reports.ExpenseReportScreen
 import com.ais.restroos.feature.reports.InsightsScreen
@@ -92,6 +94,7 @@ import com.ais.restroos.feature.settings.PlanDetailsScreen
 import com.ais.restroos.feature.settings.PrinterSettingsScreen
 import com.ais.restroos.feature.settings.RegularCustomersScreen
 import com.ais.restroos.feature.settings.RestaurantProfileScreen
+import com.ais.restroos.feature.settings.StaffDirectoryScreen
 import com.ais.restroos.feature.settings.SubscriptionExpiredScreen
 import com.ais.restroos.feature.settings.SupportScreen
 import kotlinx.coroutines.launch
@@ -141,7 +144,8 @@ fun MainAppNavigation(
                         dateStr = today,
                         isExpired = expired,
                         planName = sub.plan_name,
-                        expiresAt = sub.expires_at
+                        expiresAt = sub.expires_at,
+                        featureFlags = sub.feature_flags
                     )
                     if (expired && navController.currentDestination?.route != Screen.SubscriptionExpired.route) {
                         navController.navigate(Screen.SubscriptionExpired.route) {
@@ -156,7 +160,8 @@ fun MainAppNavigation(
 
     LaunchedEffect(authCheckState) {
         if (authCheckState == "AUTHENTICATED") {
-            checkDailySubscription(force = false)
+            val forceRefresh = com.ais.restroos.core.network.NetworkMonitor.isOnline.value
+            checkDailySubscription(force = forceRefresh)
             scope.launch {
                 com.ais.restroos.data.repository.ReceiptSettingsRepository.loadAndSyncFromServer(context)
             }
@@ -179,6 +184,7 @@ fun MainAppNavigation(
                 }
                 is AuthEvent.LoggedOut -> {
                     com.ais.restroos.data.repository.OrderRepository.stopRealtimeSync()
+                    com.ais.restroos.core.subscription.FeatureGateManager.reset()
                     NotificationManager.showInfo("Logged out successfully.")
                     authCheckState = "UNAUTHENTICATED"
                     if (navController.currentDestination?.route != Screen.Auth.route) {
@@ -195,6 +201,21 @@ fun MainAppNavigation(
                     checkDailySubscription(force = true)
                 }
             }
+        }
+    }
+
+    val isOnline by com.ais.restroos.core.network.NetworkMonitor.isOnline.collectAsState()
+    var upgradePromptFeature by remember { mutableStateOf<com.ais.restroos.core.subscription.AppFeature?>(null) }
+    val currentPlanName by com.ais.restroos.core.subscription.FeatureGateManager.currentPlanName.collectAsState()
+
+    fun runIfFeatureEnabled(
+        feature: com.ais.restroos.core.subscription.AppFeature,
+        action: () -> Unit
+    ) {
+        if (com.ais.restroos.core.subscription.FeatureGateManager.isEnabled(feature)) {
+            action()
+        } else {
+            upgradePromptFeature = feature
         }
     }
 
@@ -224,8 +245,10 @@ fun MainAppNavigation(
                             }
                         },
                         onAddOrderClick = {
-                            addOrderViewModel.resetForNewOrder()
-                            navController.navigate(Screen.AddOrderPOS.route)
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.POS_ORDERS) {
+                                addOrderViewModel.resetForNewOrder()
+                                navController.navigate(Screen.AddOrderPOS.route)
+                            }
                         }
                     )
                 }
@@ -282,11 +305,31 @@ fun MainAppNavigation(
                 } else {
                     DashboardScreen(
                         viewModel = dashboardViewModel,
-                        onNavigateToClosedOrders = { navController.navigate(Screen.ClosedOrders.route) },
-                        onNavigateToHoldOrders = { navController.navigate(Screen.HoldOrders.route) },
-                        onNavigateToAddExpense = { navController.navigate(Screen.DailyHisaab.route) },
-                        onNavigateToUdhaarKhata = { navController.navigate(Screen.UdhaarKhata.route) },
-                        onNavigateToInsights = { navController.navigate(Screen.Insights.route) },
+                        onNavigateToClosedOrders = {
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.ORDER_REPORTS) {
+                                navController.navigate(Screen.ClosedOrders.route)
+                            }
+                        },
+                        onNavigateToHoldOrders = {
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.POS_ORDERS) {
+                                navController.navigate(Screen.HoldOrders.route)
+                            }
+                        },
+                        onNavigateToAddExpense = {
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DAILY_HISAAB) {
+                                navController.navigate(Screen.DailyHisaab.route)
+                            }
+                        },
+                        onNavigateToUdhaarKhata = {
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.UDHAAR_KHATA) {
+                                navController.navigate(Screen.UdhaarKhata.route)
+                            }
+                        },
+                        onNavigateToInsights = {
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.INSIGHTS) {
+                                navController.navigate(Screen.Insights.route)
+                            }
+                        },
                         onPrinterStatusClick = { navController.navigate(Screen.PrinterSetup.route) }
                     )
                 }
@@ -295,12 +338,16 @@ fun MainAppNavigation(
             composable(Screen.Items.route) {
                 MenuScreen(
                     onAddMenuItemClick = {
-                        addMenuItemViewModel.initForNewItem()
-                        navController.navigate(Screen.AddMenuItem.route)
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.MENU_MANAGEMENT) {
+                            addMenuItemViewModel.initForNewItem()
+                            navController.navigate(Screen.AddMenuItem.route)
+                        }
                     },
                     onEditMenuItemClick = { item ->
-                        addMenuItemViewModel.loadItemForEditing(item)
-                        navController.navigate(Screen.AddMenuItem.route)
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.MENU_MANAGEMENT) {
+                            addMenuItemViewModel.loadItemForEditing(item)
+                            navController.navigate(Screen.AddMenuItem.route)
+                        }
                     },
                     onBackClick = { navController.popBackStack() }
                 )
@@ -315,12 +362,41 @@ fun MainAppNavigation(
 
             composable(Screen.Reports.route) {
                 ReportsScreen(
-                    onNavigateToDailyHisaab = { navController.navigate(Screen.DailyHisaab.route) },
-                    onNavigateToItemReports = { navController.navigate(Screen.ItemReports.route) },
-                    onNavigateToOrderReports = { navController.navigate(Screen.OrderReports.route) },
-                    onNavigateToStockSummary = { navController.navigate(Screen.StockSummary.route) },
-                    onNavigateToExpenseReport = { navController.navigate(Screen.ExpenseReport.route) },
-                    onNavigateToInsights = { navController.navigate(Screen.Insights.route) },
+                    onNavigateToDailyHisaab = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DAILY_HISAAB) {
+                            navController.navigate(Screen.DailyHisaab.route)
+                        }
+                    },
+                    onNavigateToItemReports = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.ITEM_REPORTS) {
+                            navController.navigate(Screen.ItemReports.route)
+                        }
+                    },
+                    onNavigateToOrderReports = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.ORDER_REPORTS) {
+                            navController.navigate(Screen.OrderReports.route)
+                        }
+                    },
+                    onNavigateToStockSummary = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.STOCK_SUMMARY) {
+                            navController.navigate(Screen.StockSummary.route)
+                        }
+                    },
+                    onNavigateToExpenseReport = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DAILY_HISAAB) {
+                            navController.navigate(Screen.ExpenseReport.route)
+                        }
+                    },
+                    onNavigateToBulkStock = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DAILY_HISAAB) {
+                            navController.navigate(Screen.BulkStock.route)
+                        }
+                    },
+                    onNavigateToInsights = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.INSIGHTS) {
+                            navController.navigate(Screen.Insights.route)
+                        }
+                    },
                     onBackClick = if (currentRoute != Screen.Reports.route) { { navController.popBackStack() } } else null
                 )
             }
@@ -333,6 +409,15 @@ fun MainAppNavigation(
 
             composable(Screen.DailyHisaab.route) {
                 DailyHisaabScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onNavigateToBulkStock = {
+                        navController.navigate(Screen.BulkStock.route)
+                    }
+                )
+            }
+
+            composable(Screen.BulkStock.route) {
+                BulkStockScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
@@ -340,7 +425,11 @@ fun MainAppNavigation(
             composable(Screen.Insights.route) {
                 InsightsScreen(
                     onBackClick = { navController.popBackStack() },
-                    onNavigateToDailyHisaab = { navController.navigate(Screen.DailyHisaab.route) }
+                    onNavigateToDailyHisaab = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DAILY_HISAAB) {
+                            navController.navigate(Screen.DailyHisaab.route)
+                        }
+                    }
                 )
             }
 
@@ -367,11 +456,15 @@ fun MainAppNavigation(
                     viewModel = onHoldOrdersViewModel,
                     onBackClick = { navController.popBackStack() },
                     onEditOrder = { orderId ->
-                        navController.navigate(Screen.EditOrderPOS.createRoute(orderId))
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.POS_ORDERS) {
+                            navController.navigate(Screen.EditOrderPOS.createRoute(orderId))
+                        }
                     },
                     onAddNewOrder = {
-                        addOrderViewModel.resetForNewOrder()
-                        navController.navigate(Screen.AddOrderPOS.route)
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.POS_ORDERS) {
+                            addOrderViewModel.resetForNewOrder()
+                            navController.navigate(Screen.AddOrderPOS.route)
+                        }
                     }
                 )
             }
@@ -381,14 +474,18 @@ fun MainAppNavigation(
                     viewModel = closedOrdersViewModel,
                     onBackClick = { navController.popBackStack() },
                     onEditOrder = { orderId ->
-                        navController.navigate(Screen.EditOrderPOS.createRoute(orderId))
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.POS_ORDERS) {
+                            navController.navigate(Screen.EditOrderPOS.createRoute(orderId))
+                        }
                     },
                     onViewBillReceipt = { orderId ->
                         navController.navigate(Screen.BillReceipt.createRoute(orderId))
                     },
                     onAddNewOrder = {
-                        addOrderViewModel.resetForNewOrder()
-                        navController.navigate(Screen.AddOrderPOS.route)
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.POS_ORDERS) {
+                            addOrderViewModel.resetForNewOrder()
+                            navController.navigate(Screen.AddOrderPOS.route)
+                        }
                     }
                 )
             }
@@ -481,16 +578,31 @@ fun MainAppNavigation(
                 MoreScreen(
                     onNavigateToRestaurantProfile = { navController.navigate(Screen.RestaurantProfile.route) },
                     onNavigateToPlan = { navController.navigate(Screen.PlanDetails.route) },
-                    onNavigateToCustomers = { navController.navigate(Screen.RegularCustomers.route) },
-                    onNavigateToStaff = { navController.navigate(Screen.ManageStaff.route) },
+                    onNavigateToCustomers = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.REGULAR_CUSTOMERS) {
+                            navController.navigate(Screen.RegularCustomers.route)
+                        }
+                    },
+                    onNavigateToStaff = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.MANAGE_STAFF) {
+                            navController.navigate(Screen.ManageStaff.route)
+                        }
+                    },
+                    onNavigateToStaffDirectory = {
+                        navController.navigate(Screen.StaffDirectory.route)
+                    },
                     onNavigateToPrinterSettings = {
                         navController.navigate(Screen.PrinterSetup.route)
                     },
                     onNavigateToReceiptSettings = {
-                        navController.navigate(Screen.ReceiptSettings.route)
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.RECEIPT_SETTINGS) {
+                            navController.navigate(Screen.ReceiptSettings.route)
+                        }
                     },
                     onNavigateToDigitalQrMenu = {
-                        navController.navigate(Screen.DigitalQrMenu.route)
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DIGITAL_QR_MENU) {
+                            navController.navigate(Screen.DigitalQrMenu.route)
+                        }
                     },
                     onNavigateToSupport = { navController.navigate(Screen.Support.route) },
                     onLogoutClick = {
@@ -521,6 +633,12 @@ fun MainAppNavigation(
                 ManageStaffScreen(
                     onBackClick = { navController.popBackStack() },
                     onNavigateToPlan = { navController.navigate(Screen.PlanDetails.route) }
+                )
+            }
+
+            composable(Screen.StaffDirectory.route) {
+                StaffDirectoryScreen(
+                    onBackClick = { navController.popBackStack() }
                 )
             }
 
@@ -585,6 +703,31 @@ fun MainAppNavigation(
             .align(Alignment.BottomCenter)
             .padding(bottom = if (showBottomBar) 76.dp else 16.dp)
     )
+
+    // Premium Feature Upgrade Popup
+    upgradePromptFeature?.let { lockedFeature ->
+        com.ais.restroos.core.subscription.UpgradePlanDialog(
+            feature = lockedFeature,
+            currentPlanName = currentPlanName,
+            onDismiss = { upgradePromptFeature = null },
+            onViewPlans = {
+                upgradePromptFeature = null
+                navController.navigate(Screen.PlanDetails.route)
+            }
+        )
+    }
+
+    // Online-Only Network Enforcement Popup
+    if (!isOnline) {
+        com.ais.restroos.core.network.ConnectNetworkDialog(
+            onRetry = {
+                val connected = com.ais.restroos.core.network.NetworkMonitor.refreshStatus()
+                if (!connected) {
+                    NotificationManager.showError("Still offline. Please check Wi-Fi or Mobile Data.")
+                }
+            }
+        )
+    }
 }
 }
 

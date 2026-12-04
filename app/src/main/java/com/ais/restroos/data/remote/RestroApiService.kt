@@ -2,10 +2,13 @@ package com.ais.restroos.data.remote
 
 import com.ais.restroos.data.remote.dtos.ApiResponseWrapper
 import com.ais.restroos.data.remote.dtos.AuthData
+import com.ais.restroos.data.remote.dtos.BulkStockIssueDto
+import com.ais.restroos.data.remote.dtos.BulkStockItemDto
 import com.ais.restroos.data.remote.dtos.CategorySyncDto
 import com.ais.restroos.data.remote.dtos.CreatePurchaseRequest
 import com.ais.restroos.data.remote.dtos.CreateStaffRequest
 import com.ais.restroos.data.remote.dtos.CustomerSyncDto
+import com.ais.restroos.data.remote.dtos.IssueBulkStockRequest
 import com.ais.restroos.data.remote.dtos.KhataEntryDto
 import com.ais.restroos.data.remote.dtos.KhataRecordRequest
 import com.ais.restroos.data.remote.dtos.DailyHisaabSummaryDto
@@ -19,6 +22,8 @@ import com.ais.restroos.data.remote.dtos.ReceiptSettingsDto
 import com.ais.restroos.data.remote.dtos.RegisterRequest
 import com.ais.restroos.data.remote.dtos.RestaurantProfileDto
 import com.ais.restroos.data.remote.dtos.SalesReportSummaryDto
+import com.ais.restroos.data.remote.dtos.SaveStaffDirectoryRequest
+import com.ais.restroos.data.remote.dtos.StaffDirectoryMemberDto
 import com.ais.restroos.data.remote.dtos.StaffListResponseDto
 import com.ais.restroos.data.remote.dtos.StaffMemberDto
 import com.ais.restroos.data.remote.dtos.StockReportDto
@@ -206,6 +211,22 @@ interface RestroApiService {
         @Query("date") date: String? = null
     ): Response<ApiResponseWrapper<DailyHisaabSummaryDto>>
 
+    // --- BULK STORE STOCK & STAFF ISSUE TRACKER ---
+    @GET("inventory/bulk-stock")
+    suspend fun getBulkStock(): Response<ApiResponseWrapper<List<BulkStockItemDto>>>
+
+    @POST("inventory/bulk-stock/issue")
+    suspend fun issueBulkStock(
+        @Body request: IssueBulkStockRequest
+    ): Response<ApiResponseWrapper<BulkStockIssueDto>>
+
+    @GET("inventory/bulk-stock/issues")
+    suspend fun getBulkStockIssues(
+        @Query("bulk_item_id") bulkItemId: String? = null,
+        @Query("staff") staff: String? = null,
+        @Query("date") date: String? = null
+    ): Response<ApiResponseWrapper<List<BulkStockIssueDto>>>
+
     // --- RESTAURANT PROFILE, STAFF & SUBSCRIPTION PLANS ---
     @GET("restaurant/profile")
     suspend fun getRestaurantProfile(): Response<ApiResponseWrapper<RestaurantProfileDto>>
@@ -225,6 +246,21 @@ interface RestroApiService {
 
     @DELETE("staff/{id}")
     suspend fun deleteStaff(
+        @Path("id") id: String,
+        @Query("id") queryId: String = id
+    ): Response<ApiResponseWrapper<Any?>>
+
+    // --- STAFF DIRECTORY (NAME, MOBILE, SALARY, DETAILS) ---
+    @GET("staff-directory")
+    suspend fun getStaffDirectory(): Response<ApiResponseWrapper<List<StaffDirectoryMemberDto>>>
+
+    @POST("staff-directory")
+    suspend fun saveStaffDirectoryMember(
+        @Body request: SaveStaffDirectoryRequest
+    ): Response<ApiResponseWrapper<StaffDirectoryMemberDto>>
+
+    @DELETE("staff-directory/{id}")
+    suspend fun deleteStaffDirectoryMember(
         @Path("id") id: String,
         @Query("id") queryId: String = id
     ): Response<ApiResponseWrapper<Any?>>

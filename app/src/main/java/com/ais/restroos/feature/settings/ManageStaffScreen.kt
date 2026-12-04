@@ -219,7 +219,7 @@ fun ManageStaffScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Column {
                         Text(
-                            text = "Manage Staff & Access",
+                            text = "Manage Access",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 19.sp,
@@ -227,7 +227,7 @@ fun ManageStaffScreen(
                             )
                         )
                         Text(
-                            text = "Plan-based multi-mobile staff logins",
+                            text = "Plan-based multi-mobile login access",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = Color(0xFF94A3B8),
                                 fontSize = 11.5.sp
@@ -454,7 +454,7 @@ fun ManageStaffScreen(
                 Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (limitReached) "Upgrade Plan for More Staff" else "Add New Staff Login",
+                    text = if (limitReached) "Upgrade Plan for More Access" else "Add New Access Login",
                     style = MaterialTheme.typography.titleMedium.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 )
             }

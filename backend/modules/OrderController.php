@@ -8,6 +8,7 @@ use AISRestro\Core\Database;
 use AISRestro\Core\UUID;
 use AISRestro\Core\Validator;
 use AISRestro\Core\Helpers;
+use AISRestro\Core\FeatureFlags;
 
 class OrderController
 {
@@ -95,6 +96,7 @@ class OrderController
      */
     public function store(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'pos_orders');
         $restaurantId = $request->getAttribute('restaurant_id');
         $branchId = $request->getAttribute('branch_id');
         $input = $request->input();
@@ -421,6 +423,7 @@ class OrderController
      */
     public function completeOrder(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'pos_orders');
         $restaurantId = $request->getAttribute('restaurant_id');
         $id = $request->query('id') ?: $request->param('id');
         $input = $request->input();

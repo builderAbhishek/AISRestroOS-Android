@@ -5,6 +5,7 @@ namespace AISRestro\Modules;
 use AISRestro\Core\Request;
 use AISRestro\Core\Response;
 use AISRestro\Core\Database;
+use AISRestro\Core\FeatureFlags;
 
 class ReportController
 {
@@ -14,6 +15,7 @@ class ReportController
      */
     public function sales(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'order_reports');
         if (method_exists(Database::class, 'ensureOrderSoftDeleteColumn')) {
             Database::ensureOrderSoftDeleteColumn();
         }
@@ -51,6 +53,7 @@ class ReportController
      */
     public function itemized(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'item_reports');
         if (method_exists(Database::class, 'ensureOrderSoftDeleteColumn')) {
             Database::ensureOrderSoftDeleteColumn();
         }
@@ -85,6 +88,7 @@ class ReportController
      */
     public function stock(Request $request): void
     {
+        FeatureFlags::requireFeature($request, 'stock_summary');
         $restaurantId = $request->getAttribute('restaurant_id');
 
         $menuStats = Database::fetchOne(

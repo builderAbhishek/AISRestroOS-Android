@@ -499,30 +499,41 @@ class AddOrderViewModel(
                 customerPhone = _uiState.value.customerPhone.ifBlank { null }
             )
 
-            orderRepo.saveOrder(heldOrder)
+            val saveResult = orderRepo.saveOrderOnline(heldOrder)
+            if (saveResult.isFailure) {
+                val errMsg = saveResult.exceptionOrNull()?.message ?: "Failed to save order online. Please check your network."
+                _uiState.update { it.copy(toastMessage = errMsg) }
+                return@launch
+            }
+            val confirmedHeldOrder = saveResult.getOrDefault(heldOrder)
 
-            // Print KOT Ticket ONLY if enabled and there are new/increased items!
-            var printMsg = if (isEditing) "Order $kotNum updated." else "KOT $kotNum saved on hold."
+            // Print KOT Ticket ONLY if enabled in plan + preferences and there are new/increased items!
+            val kotAllowedByPlan = com.ais.restroos.core.subscription.FeatureGateManager.isEnabled(
+                com.ais.restroos.core.subscription.AppFeature.KOT_PRINTING
+            )
+            var printMsg = if (isEditing) "Order ${confirmedHeldOrder.kotNumber ?: kotNum} updated." else "KOT ${confirmedHeldOrder.kotNumber ?: kotNum} saved on hold."
 
-            if (_uiState.value.isKotPrintEnabled && deltaItems.isNotEmpty()) {
+            if (kotAllowedByPlan && _uiState.value.isKotPrintEnabled && deltaItems.isNotEmpty()) {
                 if (BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
                     val bytes = EscPosPrinter.buildKotReceipt(
-                        order = heldOrder,
+                        order = confirmedHeldOrder,
                         itemsToPrint = deltaItems,
                         isAddOn = isEditing
                     )
                     val printResult = BluetoothPrinterService.printData(bytes)
                     printMsg = if (printResult.isSuccess) {
-                        if (isEditing) "Order $orderId updated & Add-on KOT (${deltaItems.sumOf { it.quantity }} item) printed!"
-                        else "KOT $orderId saved & printed!"
+                        if (isEditing) "Order ${confirmedHeldOrder.orderId} updated & Add-on KOT (${deltaItems.sumOf { it.quantity }} item) printed!"
+                        else "KOT ${confirmedHeldOrder.orderId} saved & printed!"
                     } else {
-                        "KOT $orderId saved! KOT print failed (Retry available)."
+                        "KOT ${confirmedHeldOrder.orderId} saved! KOT print failed (Retry available)."
                     }
                 }
+            } else if (!kotAllowedByPlan) {
+                printMsg = "Order saved online (KOT printing requires plan upgrade)."
             } else if (!_uiState.value.isKotPrintEnabled) {
-                printMsg = if (isEditing) "Order $orderId updated (KOT printing disabled in preferences)." else "KOT $orderId saved (Printing disabled)."
+                printMsg = if (isEditing) "Order updated (KOT printing disabled in preferences)." else "KOT saved (Printing disabled)."
             } else if (isEditing) {
-                printMsg = "Order $orderId updated (No new items for kitchen)."
+                printMsg = "Order updated (No new items for kitchen)."
             }
 
             originalHeldOrderItems = emptyMap()
@@ -531,7 +542,8 @@ class AddOrderViewModel(
                 it.copy(
                     cart = emptyMap(),
                     editingOrderId = null,
-                    occupiedTablePrompt = null
+                    occupiedTablePrompt = null,
+                    toastMessage = printMsg
                 )
             }
             onSuccess()
@@ -591,15 +603,24 @@ class AddOrderViewModel(
                 customerPhone = _uiState.value.customerPhone.ifBlank { null }
             )
 
-            _lastCompletedOrder.value = closedOrder
-            orderRepo.saveClosedOrder(closedOrder)
+            val saveResult = orderRepo.saveClosedOrderOnline(closedOrder)
+            if (saveResult.isFailure) {
+                val errMsg = saveResult.exceptionOrNull()?.message ?: "Failed to complete order online. Please check your network."
+                _uiState.update { it.copy(toastMessage = errMsg) }
+                return@launch
+            }
+            val confirmedClosedOrder = saveResult.getOrDefault(closedOrder)
+            _lastCompletedOrder.value = confirmedClosedOrder
 
             if (heldId != null && heldId != effectiveOrderId) {
                 orderRepo.deleteOrder(heldId)
             }
 
-            if (shouldPrint && BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
-                val bytes = EscPosPrinter.buildOrderBillReceipt(closedOrder)
+            val billAllowedByPlan = com.ais.restroos.core.subscription.FeatureGateManager.isEnabled(
+                com.ais.restroos.core.subscription.AppFeature.BILL_PRINTING
+            )
+            if (shouldPrint && billAllowedByPlan && BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
+                val bytes = EscPosPrinter.buildOrderBillReceipt(confirmedClosedOrder)
                 BluetoothPrinterService.printData(bytes)
             }
 
@@ -612,7 +633,7 @@ class AddOrderViewModel(
                     occupiedTablePrompt = null
                 )
             }
-            onSuccess(invoiceId)
+            onSuccess(confirmedClosedOrder.invoiceNumber)
         }
     }
 
