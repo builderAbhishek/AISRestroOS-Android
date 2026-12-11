@@ -38,4 +38,7 @@ sealed class Screen(val route: String) {
     object ReceiptSettings : Screen("receipt-settings")
     object DigitalQrMenu : Screen("more/digital-qr-menu")
     object UdhaarKhata : Screen("reports/udhaar-khata")
+    object WhatsAppMarketing : Screen("marketing/whatsapp")
+    object WhatsAppCampaigns : Screen("marketing/whatsapp/campaigns")
+    object WifiQr : Screen("more/wifi-qr")
 }

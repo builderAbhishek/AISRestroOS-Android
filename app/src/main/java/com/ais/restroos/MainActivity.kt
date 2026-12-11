@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.ais.restroos.core.network.NetworkMonitor.refreshStatus()
         // Re-check permissions when returning from App Settings or background
         val missing = PermissionHelper.getMissingPermissions(this)
         if (missing.isEmpty()) {

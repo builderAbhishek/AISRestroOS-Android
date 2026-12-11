@@ -256,6 +256,27 @@ class CustomerController
         }
 
         $entryId = 'KH-' . strtoupper(substr(UUID::v4(), 0, 8));
+        $recentDup = Database::fetchOne(
+            "SELECT id, amount, entry_type, created_at FROM customer_khata_entries
+             WHERE restaurant_id = :restro
+               AND mobile_number = :mob
+               AND entry_type = :etype
+               AND ABS(amount - :amt) < 0.01
+               AND created_at >= DATE_SUB(NOW(), INTERVAL 20 SECOND)
+             ORDER BY created_at DESC LIMIT 1",
+            ['restro' => $restaurantId, 'mob' => $mobile, 'etype' => $type, 'amt' => $amount]
+        );
+        if ($recentDup) {
+            Response::success([
+                'id'            => (string)$recentDup['id'],
+                'mobile_number' => $mobile,
+                'entry_type'    => $type,
+                'amount'        => (float)$recentDup['amount'],
+                'deduplicated'  => true,
+            ], 'Khata entry already recorded');
+            return;
+        }
+
         Database::execute(
             "INSERT INTO customer_khata_entries (id, restaurant_id, customer_id, customer_name, mobile_number, entry_type, amount, note, created_at)
              VALUES (:id, :restro, :cid, :cname, :mob, :etype, :amt, :note, CURRENT_TIMESTAMP)",
@@ -283,5 +304,32 @@ class CustomerController
             'customer_id'    => $custId,
             'udhaar_balance' => $newBalance,
         ], 'Khata entry recorded', 201);
+    }
+
+    /**
+     * DELETE /customers/khata?mobile_number=...
+     */
+    public function deleteKhata(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'udhaar_khata');
+        self::ensureKhataTable();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $mobile = trim((string)($request->query('mobile_number') ?? ($request->input()['mobile_number'] ?? '')));
+
+        if ($mobile === '') {
+            Response::error('mobile_number is required', 422);
+            return;
+        }
+
+        Database::execute(
+            "DELETE FROM customer_khata_entries WHERE restaurant_id = :restro AND mobile_number = :mob",
+            ['restro' => $restaurantId, 'mob' => $mobile]
+        );
+        Database::execute(
+            "DELETE FROM customers WHERE restaurant_id = :restro AND mobile_number = :mob",
+            ['restro' => $restaurantId, 'mob' => $mobile]
+        );
+
+        Response::success(['deleted' => true], 'Udhaar Khata record deleted successfully');
     }
 }

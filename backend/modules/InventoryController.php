@@ -320,6 +320,40 @@ class InventoryController
         Database::beginTransaction();
 
         try {
+            // Double-submit guard for identical purchase within 20 seconds
+            if (empty($input['id'])) {
+                $recentPur = Database::fetchOne(
+                    "SELECT id, item_name, quantity, unit, amount, purchase_date
+                     FROM daily_purchases
+                     WHERE restaurant_id = :restro
+                       AND LOWER(TRIM(item_name)) = LOWER(:name)
+                       AND ABS(quantity - :qty) < 0.001
+                       AND ABS(amount - :amt) < 0.01
+                       AND purchase_date = :pdate
+                       AND created_at >= DATE_SUB(NOW(), INTERVAL 20 SECOND)
+                     ORDER BY created_at DESC LIMIT 1",
+                    [
+                        'restro' => $restaurantId,
+                        'name'   => $itemName,
+                        'qty'    => $quantity,
+                        'amt'    => $amount,
+                        'pdate'  => $purchaseDate,
+                    ]
+                );
+                if ($recentPur) {
+                    Database::rollBack();
+                    Response::success([
+                        'id'           => (string)$recentPur['id'],
+                        'item_name'    => (string)$recentPur['item_name'],
+                        'quantity'     => (float)$recentPur['quantity'],
+                        'unit'         => (string)$recentPur['unit'],
+                        'amount'       => (float)$recentPur['amount'],
+                        'deduplicated' => true,
+                    ], 'Purchase already recorded');
+                    return;
+                }
+            }
+
             if ($purchaseScope === 'BULK_STOCK') {
                 $existingBulk = Database::fetchOne(
                     "SELECT id, total_purchased_qty, current_stock, total_spent
@@ -666,6 +700,33 @@ class InventoryController
             }
 
             $available = (float)$bulk['current_stock'];
+            // Double-submit guard for identical bulk stock issue within 15 seconds
+            $recentIssue = Database::fetchOne(
+                "SELECT id, quantity, total_cost FROM bulk_stock_issues
+                 WHERE restaurant_id = :restro
+                   AND bulk_item_id = :bid
+                   AND ABS(quantity - :qty) < 0.001
+                   AND COALESCE(issued_to_name, '') = :staff
+                   AND created_at >= DATE_SUB(NOW(), INTERVAL 15 SECOND)
+                 ORDER BY created_at DESC LIMIT 1",
+                [
+                    'restro' => $restaurantId,
+                    'bid'    => $bulkItemId,
+                    'qty'    => $qty,
+                    'staff'  => $issuedToName,
+                ]
+            );
+            if ($recentIssue) {
+                Database::rollBack();
+                Response::success([
+                    'id'           => (string)$recentIssue['id'],
+                    'quantity'     => (float)$recentIssue['quantity'],
+                    'total_cost'   => (float)$recentIssue['total_cost'],
+                    'deduplicated' => true,
+                ], 'Stock issue already recorded');
+                return;
+            }
+
             if ($qty > $available + 0.0001) {
                 Database::rollBack();
                 Response::error("Insufficient stock! Available: {$available} {$bulk['unit']}", 422);
@@ -797,6 +858,104 @@ class InventoryController
             Response::success($data, 'Bulk stock issues retrieved successfully');
         } catch (\Exception $e) {
             Response::error('Failed to load bulk stock issues: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * DELETE /inventory/bulk-stock/{id}
+     * Deletes a bulk stock item and its issue history for this restaurant.
+     */
+    public function deleteBulkStock(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'daily_hisaab');
+        self::ensureBulkStockTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $id = trim((string)($request->param('id') ?: $request->query('id') ?: ''));
+
+        if ($id === '') {
+            Response::error('Bulk stock item ID is required', 400);
+            return;
+        }
+
+        try {
+            Database::beginTransaction();
+            $existing = Database::fetchOne(
+                "SELECT id FROM bulk_stock_items WHERE id = :id AND restaurant_id = :restro LIMIT 1",
+                ['id' => $id, 'restro' => $restaurantId]
+            );
+            if (!$existing) {
+                Database::rollBack();
+                Response::notFound('Bulk stock item not found');
+                return;
+            }
+
+            Database::execute(
+                "DELETE FROM bulk_stock_issues WHERE bulk_item_id = :id AND restaurant_id = :restro",
+                ['id' => $id, 'restro' => $restaurantId]
+            );
+            Database::execute(
+                "DELETE FROM bulk_stock_items WHERE id = :id AND restaurant_id = :restro",
+                ['id' => $id, 'restro' => $restaurantId]
+            );
+
+            Database::commit();
+            Response::success(['deleted' => true], 'Bulk stock item deleted');
+        } catch (\Exception $e) {
+            Database::rollBack();
+            Response::error('Failed to delete bulk stock item: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * DELETE /inventory/bulk-stock/issues/{id}
+     * Deletes an issue record and restores the issued quantity back to bulk_stock_items.
+     */
+    public function deleteBulkStockIssue(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'daily_hisaab');
+        self::ensureBulkStockTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $id = trim((string)($request->param('id') ?: $request->query('id') ?: ''));
+
+        if ($id === '') {
+            Response::error('Issue ID is required', 400);
+            return;
+        }
+
+        try {
+            Database::beginTransaction();
+            $issue = Database::fetchOne(
+                "SELECT id, bulk_item_id, quantity FROM bulk_stock_issues WHERE id = :id AND restaurant_id = :restro LIMIT 1",
+                ['id' => $id, 'restro' => $restaurantId]
+            );
+            if (!$issue) {
+                Database::rollBack();
+                Response::notFound('Issue record not found');
+                return;
+            }
+
+            $qty = (float)$issue['quantity'];
+            $bulkItemId = (string)$issue['bulk_item_id'];
+
+            if ($bulkItemId !== '' && $qty > 0) {
+                Database::execute(
+                    "UPDATE bulk_stock_items
+                     SET current_stock = current_stock + :qty, updated_at = CURRENT_TIMESTAMP
+                     WHERE id = :bid AND restaurant_id = :restro",
+                    ['qty' => $qty, 'bid' => $bulkItemId, 'restro' => $restaurantId]
+                );
+            }
+
+            Database::execute(
+                "DELETE FROM bulk_stock_issues WHERE id = :id AND restaurant_id = :restro",
+                ['id' => $id, 'restro' => $restaurantId]
+            );
+
+            Database::commit();
+            Response::success(['deleted' => true], 'Issue record deleted & stock restored');
+        } catch (\Exception $e) {
+            Database::rollBack();
+            Response::error('Failed to delete issue record: ' . $e->getMessage(), 500);
         }
     }
 }

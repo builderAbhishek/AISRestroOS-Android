@@ -403,6 +403,19 @@ class MenuController
             ['restro' => $restroIdReal]
         );
 
+        $wifiList = [];
+        try {
+            $wifiList = Database::fetchAll(
+                "SELECT ssid, password, qr_image_url
+                 FROM restaurant_wifi_credentials
+                 WHERE restaurant_id = :restro AND COALESCE(is_active, 1) = 1
+                 ORDER BY created_at DESC",
+                ['restro' => $restroIdReal]
+            );
+        } catch (\Throwable $e) {
+            $wifiList = [];
+        }
+
         $restroName = htmlspecialchars((string)$restaurant['name'], ENT_QUOTES, 'UTF-8');
         $restroAddr = htmlspecialchars((string)($restaurant['address'] ?? ''), ENT_QUOTES, 'UTF-8');
         $restroPhone = htmlspecialchars((string)($restaurant['phone'] ?? ''), ENT_QUOTES, 'UTF-8');
@@ -433,10 +446,24 @@ class MenuController
             .price{font-size:16px;font-weight:800;color:#ea580c;white-space:nowrap}
             .thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;flex-shrink:0}
             .ftr{text-align:center;font-size:11px;color:#94a3b8;margin-top:28px}
+            .wifi-btn{margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.22);padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer}
+            .wifi-modal{position:fixed;inset:0;background:rgba(15,23,42,0.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+            .wifi-box{background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 40px rgba(0,0,0,0.25)}
+            .wifi-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+            .wifi-hdr h3{font-size:16px;font-weight:800;color:#0f172a}
+            .wifi-close{background:#f1f5f9;border:none;border-radius:50%;width:30px;height:30px;font-size:15px;cursor:pointer;color:#475569}
+            .wifi-item{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;text-align:center;background:#f8fafc}
+            .wifi-qr{width:170px;height:170px;object-fit:contain;border-radius:10px;background:#fff;padding:6px;border:1px solid #e2e8f0;margin-bottom:8px}
+            .wifi-ssid{font-size:14px;font-weight:700;color:#0f172a}
+            .wifi-pass{font-size:13px;color:#475569;margin-top:4px}
+            .copy-btn{margin-top:8px;background:#0f172a;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer}
         </style></head><body>';
         echo "<div class=\"hdr\"><h1>{$restroName}</h1>";
         if ($restroAddr !== '' || $restroPhone !== '') {
             echo "<p>{$restroAddr}" . ($restroPhone !== '' ? " • {$restroPhone}" : '') . "</p>";
+        }
+        if (count($wifiList) > 0) {
+            echo '<button class="wifi-btn" onclick="openWifi()">📶 Free Restaurant Wi-Fi</button>';
         }
         echo '</div>';
         echo '<div class="srch-wrap"><input id="q" class="srch" type="search" placeholder="Search dishes..." oninput="filterMenu()"></div>';
@@ -478,6 +505,28 @@ class MenuController
             echo '</div>';
         }
         echo '</div><div class="ftr">Digital Menu • Powered by AISRestroOS</div>';
+        if (count($wifiList) > 0) {
+            echo '<div class="wifi-modal" id="wifiModal" onclick="if(event.target===this)closeWifi()"><div class="wifi-box">';
+            echo '<div class="wifi-hdr"><h3>📶 Restaurant Wi-Fi</h3><button class="wifi-close" onclick="closeWifi()">✕</button></div>';
+            foreach ($wifiList as $w) {
+                $wSsid = htmlspecialchars((string)($w['ssid'] ?? ''), ENT_QUOTES, 'UTF-8');
+                $wPass = htmlspecialchars((string)($w['password'] ?? ''), ENT_QUOTES, 'UTF-8');
+                $wQr   = htmlspecialchars((string)($w['qr_image_url'] ?? ''), ENT_QUOTES, 'UTF-8');
+                echo '<div class="wifi-item">';
+                if ($wQr !== '') {
+                    echo "<img class=\"wifi-qr\" src=\"{$wQr}\" alt=\"Wi-Fi QR\">";
+                }
+                if ($wSsid !== '') {
+                    echo "<div class=\"wifi-ssid\">Wi-Fi: {$wSsid}</div>";
+                }
+                if ($wPass !== '') {
+                    echo "<div class=\"wifi-pass\">Password: <strong>{$wPass}</strong></div>";
+                    echo "<button class=\"copy-btn\" onclick=\"copyPass('{$wPass}', this)\">Copy Password</button>";
+                }
+                echo '</div>';
+            }
+            echo '</div></div>';
+        }
         echo '<script>
             let activeCat="ALL";
             function setCat(c,el){activeCat=c;document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));el.classList.add("active");filterMenu();}
@@ -489,6 +538,9 @@ class MenuController
                     card.style.display=(mCat&&mQ)?"flex":"none";
                 });
             }
+            function openWifi(){const m=document.getElementById("wifiModal");if(m)m.style.display="flex";}
+            function closeWifi(){const m=document.getElementById("wifiModal");if(m)m.style.display="none";}
+            function copyPass(txt,btn){if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>{btn.innerText="Copied!";setTimeout(()=>btn.innerText="Copy Password",1500);});}}
         </script></body></html>';
         exit;
     }

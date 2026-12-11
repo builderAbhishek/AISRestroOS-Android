@@ -737,11 +737,12 @@ fun CartScreen(
                             viewModel.openCustomerSheet()
                             Toast.makeText(context, "Customer mobile & name required for Udhaar (Khata)", Toast.LENGTH_SHORT).show()
                         } else {
-                            viewModel.completeBillingOrder(shouldPrint = false) { invNum ->
+                            viewModel.completeBillingOrder(shouldPrint = uiState.isAutoPrintBillEnabled) { invNum ->
                                 onOrderCompleted(invNum)
                             }
                         }
                     },
+                    enabled = !uiState.isSubmittingOrder,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -749,21 +750,38 @@ fun CartScreen(
                     shape = RoundedCornerShape(12.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Receipt,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "SAVE & BILL",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = Color.White
+                    if (uiState.isSubmittingOrder) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
                         )
-                    )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "SAVING...",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = Color.White
+                            )
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Receipt,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "SAVE & BILL",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = Color.White
+                            )
+                        )
+                    }
                 }
             }
         }

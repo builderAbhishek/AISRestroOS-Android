@@ -330,9 +330,35 @@ fun MainAppNavigation(
                                 navController.navigate(Screen.Insights.route)
                             }
                         },
+                        onWhatsAppClick = {
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.WHATSAPP_MARKETING) {
+                                navController.navigate(Screen.WhatsAppMarketing.route)
+                            }
+                        },
                         onPrinterStatusClick = { navController.navigate(Screen.PrinterSetup.route) }
                     )
                 }
+            }
+
+            composable(Screen.WhatsAppMarketing.route) {
+                com.ais.restroos.feature.marketing.WhatsAppMarketingScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onNavigateToCampaigns = {
+                        navController.navigate(Screen.WhatsAppCampaigns.route)
+                    }
+                )
+            }
+
+            composable(Screen.WhatsAppCampaigns.route) {
+                com.ais.restroos.feature.marketing.WhatsAppCampaignsScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.WifiQr.route) {
+                com.ais.restroos.feature.settings.WifiManagementScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
             }
 
             composable(Screen.Items.route) {
@@ -390,6 +416,11 @@ fun MainAppNavigation(
                     onNavigateToBulkStock = {
                         runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DAILY_HISAAB) {
                             navController.navigate(Screen.BulkStock.route)
+                        }
+                    },
+                    onNavigateToWhatsAppCampaigns = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.WHATSAPP_MARKETING) {
+                            navController.navigate(Screen.WhatsAppCampaigns.route)
                         }
                     },
                     onNavigateToInsights = {
@@ -602,6 +633,11 @@ fun MainAppNavigation(
                     onNavigateToDigitalQrMenu = {
                         runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.DIGITAL_QR_MENU) {
                             navController.navigate(Screen.DigitalQrMenu.route)
+                        }
+                    },
+                    onNavigateToWifiQr = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.WIFI_QR) {
+                            navController.navigate(Screen.WifiQr.route)
                         }
                     },
                     onNavigateToSupport = { navController.navigate(Screen.Support.route) },

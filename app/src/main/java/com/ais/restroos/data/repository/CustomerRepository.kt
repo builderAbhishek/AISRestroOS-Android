@@ -133,4 +133,32 @@ object CustomerRepository {
             Result.failure(e)
         }
     }
+
+    suspend fun deleteKhataCustomer(mobile: String): Result<Unit> {
+        return try {
+            val resp = RetrofitClient.apiService.deleteKhataCustomer(mobile)
+            if (resp.isSuccessful && resp.body()?.status == "success") {
+                fetchCustomersFromBackend()
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Failed to delete khata record"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteCustomer(id: String): Result<Unit> {
+        return try {
+            val resp = RetrofitClient.apiService.deleteCustomer(id)
+            if (resp.isSuccessful && resp.body()?.status == "success") {
+                fetchCustomersFromBackend()
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Failed to delete customer"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

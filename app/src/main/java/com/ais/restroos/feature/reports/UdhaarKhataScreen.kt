@@ -26,7 +26,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -111,25 +113,75 @@ fun UdhaarKhataScreen(
         matchesQuery && matchesFilter
     }
 
+    var isSubmittingKhata by remember { mutableStateOf(false) }
+    var customerToDelete by remember { mutableStateOf<Customer?>(null) }
+
+    if (customerToDelete != null) {
+        val target = customerToDelete!!
+        AlertDialog(
+            onDismissRequest = { if (!isSubmittingKhata) customerToDelete = null },
+            title = { Text("Delete Udhaar Record?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("This will permanently delete ${target.name} (+91 ${target.mobileNumber}) and all their Udhaar Khata entries.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (isSubmittingKhata) return@Button
+                        isSubmittingKhata = true
+                        scope.launch {
+                            try {
+                                val res = CustomerRepository.deleteKhataCustomer(target.mobileNumber)
+                                if (res.isSuccess) {
+                                    Toast.makeText(context, "Khata record deleted!", Toast.LENGTH_SHORT).show()
+                                    customerToDelete = null
+                                } else {
+                                    Toast.makeText(context, "Failed to delete record", Toast.LENGTH_SHORT).show()
+                                }
+                            } finally {
+                                isSubmittingKhata = false
+                            }
+                        }
+                    },
+                    enabled = !isSubmittingKhata,
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusRed)
+                ) {
+                    Text("Delete", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (!isSubmittingKhata) customerToDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     if (selectedCustomerForKhata != null) {
         val targetCust = selectedCustomerForKhata!!
         KhataSettleDialog(
             customer = targetCust,
-            onDismiss = { selectedCustomerForKhata = null },
+            onDismiss = { if (!isSubmittingKhata) selectedCustomerForKhata = null },
             onSaveEntry = { type, amount, note ->
+                if (isSubmittingKhata) return@KhataSettleDialog
+                isSubmittingKhata = true
                 scope.launch {
-                    val res = CustomerRepository.recordKhata(
-                        name = targetCust.name,
-                        mobile = targetCust.mobileNumber,
-                        entryType = type,
-                        amount = amount,
-                        note = note
-                    )
-                    if (res.isSuccess) {
-                        Toast.makeText(context, "Khata updated!", Toast.LENGTH_SHORT).show()
-                        selectedCustomerForKhata = null
-                    } else {
-                        Toast.makeText(context, "Failed to update Khata", Toast.LENGTH_SHORT).show()
+                    try {
+                        val res = CustomerRepository.recordKhata(
+                            name = targetCust.name,
+                            mobile = targetCust.mobileNumber,
+                            entryType = type,
+                            amount = amount,
+                            note = note
+                        )
+                        if (res.isSuccess) {
+                            Toast.makeText(context, "Khata updated!", Toast.LENGTH_SHORT).show()
+                            selectedCustomerForKhata = null
+                        } else {
+                            Toast.makeText(context, "Failed to update Khata", Toast.LENGTH_SHORT).show()
+                        }
+                    } finally {
+                        isSubmittingKhata = false
                     }
                 }
             }
@@ -138,22 +190,28 @@ fun UdhaarKhataScreen(
 
     if (showAddUdhaarDialog) {
         AddUdhaarEntryDialog(
-            onDismiss = { showAddUdhaarDialog = false },
+            onDismiss = { if (!isSubmittingKhata) showAddUdhaarDialog = false },
             onSave = { name, mobile, amount, note ->
+                if (isSubmittingKhata) return@AddUdhaarEntryDialog
+                isSubmittingKhata = true
                 scope.launch {
-                    CustomerRepository.saveOrUpdateCustomer(name, mobile, true)
-                    val res = CustomerRepository.recordKhata(
-                        name = name,
-                        mobile = mobile,
-                        entryType = "UDHAAR",
-                        amount = amount,
-                        note = note.ifBlank { "Manual Udhaar Entry" }
-                    )
-                    if (res.isSuccess) {
-                        Toast.makeText(context, "Udhaar added for $name!", Toast.LENGTH_SHORT).show()
-                        showAddUdhaarDialog = false
-                    } else {
-                        Toast.makeText(context, "Failed to save Udhaar", Toast.LENGTH_SHORT).show()
+                    try {
+                        CustomerRepository.saveOrUpdateCustomer(name, mobile, true)
+                        val res = CustomerRepository.recordKhata(
+                            name = name,
+                            mobile = mobile,
+                            entryType = "UDHAAR",
+                            amount = amount,
+                            note = note.ifBlank { "Manual Udhaar Entry" }
+                        )
+                        if (res.isSuccess) {
+                            Toast.makeText(context, "Udhaar added for $name!", Toast.LENGTH_SHORT).show()
+                            showAddUdhaarDialog = false
+                        } else {
+                            Toast.makeText(context, "Failed to save Udhaar", Toast.LENGTH_SHORT).show()
+                        }
+                    } finally {
+                        isSubmittingKhata = false
                     }
                 }
             }
@@ -175,7 +233,7 @@ fun UdhaarKhataScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(bottom = paddingValues.calculateBottomPadding())
                 .background(BackgroundLight)
         ) {
             Surface(
@@ -183,7 +241,9 @@ fun UdhaarKhataScreen(
                 color = Color(0xFF0F172A),
                 shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
             ) {
-                Column(modifier = Modifier.padding(bottom = 14.dp)) {
+                Column(
+                    modifier = Modifier.padding(bottom = 14.dp)
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -437,6 +497,18 @@ fun UdhaarKhataScreen(
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text("Remind", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                         }
+                                    }
+
+                                    IconButton(
+                                        onClick = { customerToDelete = cust },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Delete Udhaar Record",
+                                            tint = StatusRed,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                             }

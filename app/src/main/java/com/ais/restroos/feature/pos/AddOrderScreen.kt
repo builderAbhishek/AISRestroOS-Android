@@ -1,6 +1,7 @@
 package com.ais.restroos.feature.pos
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import com.ais.restroos.core.components.TableSelectionDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -110,6 +111,10 @@ fun AddOrderScreen(
             onDecrementVariant = { key -> viewModel.decrementQuantity(key) },
             onDismiss = { variantPickerItem = null }
         )
+    }
+
+    BackHandler {
+        viewModel.handleBackClick(onConfirmBack = onBackClick)
     }
 
     // Unsaved Cart Discard Confirmation Dialog
@@ -601,6 +606,7 @@ fun AddOrderScreen(
                             }
                         }
                     },
+                    enabled = !uiState.isSubmittingOrder,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
@@ -608,7 +614,7 @@ fun AddOrderScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = "KOT & Hold",
+                        text = if (uiState.isSubmittingOrder) "Saving..." else "KOT & Hold",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,

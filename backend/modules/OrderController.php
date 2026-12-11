@@ -129,6 +129,41 @@ class OrderController
                 ['uuid' => $uuid, 'restro' => $restaurantId]
             );
 
+            // Idempotency / Double-Tap Guard: prevent duplicate identical orders within 25 seconds
+            if (!$existing) {
+                $recentDup = Database::fetchOne(
+                    "SELECT id, uuid, order_number, invoice_number, status, grand_total, created_at
+                     FROM orders
+                     WHERE restaurant_id = :restro
+                       AND COALESCE(is_deleted, 0) = 0
+                       AND status = :st
+                       AND order_type = :otype
+                       AND COALESCE(table_number, '') = :tbl
+                       AND ABS(grand_total - :gt) < 0.01
+                       AND created_at >= DATE_SUB(NOW(), INTERVAL 25 SECOND)
+                     ORDER BY id DESC LIMIT 1",
+                    [
+                        'restro' => $restaurantId,
+                        'st'     => $status,
+                        'otype'  => $orderType,
+                        'tbl'    => (string)($tableNumber ?? ''),
+                        'gt'     => $grandTotal,
+                    ]
+                );
+                if ($recentDup) {
+                    Database::rollBack();
+                    Response::success([
+                        'id'           => (int)$recentDup['id'],
+                        'uuid'         => (string)$recentDup['uuid'],
+                        'order_number' => (string)($recentDup['invoice_number'] ?: $recentDup['order_number']),
+                        'status'       => (string)$recentDup['status'],
+                        'grand_total'  => (float)$recentDup['grand_total'],
+                        'deduplicated' => true,
+                    ], 'Order already recorded (duplicate prevented)', 200);
+                    return;
+                }
+            }
+
             // For brand-new orders, assign structured sequential UUID (e.g. AISR01/ORD-01)
             if (!$existing) {
                 if (str_starts_with($uuid, $cleanRestro . '/ORD-')) {

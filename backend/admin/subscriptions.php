@@ -5,6 +5,11 @@ require_once __DIR__ . '/../core/FeatureFlags.php';
 use AISRestro\Core\FeatureFlags;
 
 FeatureFlags::ensureSchemaColumn($pdo);
+try {
+    $pdo->exec("ALTER TABLE subscription_plans ADD COLUMN max_wifi_credentials INT NOT NULL DEFAULT 1");
+} catch (\Throwable $e) {
+    // Column already exists
+}
 $featureCatalog = FeatureFlags::CATALOG;
 
 $pageTitle = 'SaaS Plans & Subscriptions';
@@ -27,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $maxBr      = max(1, (int)($_POST['max_branches'] ?? 1));
                 $maxSt      = max(1, (int)($_POST['max_staff'] ?? 10));
                 $maxDev     = max(1, (int)($_POST['max_devices'] ?? 5));
+                $maxWifi    = max(1, (int)($_POST['max_wifi_credentials'] ?? 1));
                 $isActive   = isset($_POST['is_active']) ? 1 : 0;
 
                 $selectedKeys = $_POST['feature_keys'] ?? [];
@@ -52,8 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $planId = trim($_POST['id'] ?? '') ?: short_id('PLAN');
                     $stmt = $pdo->prepare("
                         INSERT INTO subscription_plans
-                        (id, name, price, features, feature_flags, duration_days, is_active, max_branches, max_staff, max_devices, created_at, updated_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                        (id, name, price, features, feature_flags, duration_days, is_active, max_branches, max_staff, max_devices, max_wifi_credentials, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
                     ");
                     $stmt->execute([
                         $planId,
@@ -66,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $maxBr,
                         $maxSt,
                         $maxDev,
+                        $maxWifi,
                     ]);
                     flash('success', "Plan '{$name}' create ho gaya.");
                 } else {
@@ -73,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt = $pdo->prepare("
                         UPDATE subscription_plans
                         SET name = ?, price = ?, features = ?, feature_flags = ?, duration_days = ?, is_active = ?,
-                            max_branches = ?, max_staff = ?, max_devices = ?, updated_at = NOW()
+                            max_branches = ?, max_staff = ?, max_devices = ?, max_wifi_credentials = ?, updated_at = NOW()
                         WHERE id = ?
                     ");
                     $stmt->execute([
@@ -86,6 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $maxBr,
                         $maxSt,
                         $maxDev,
+                        $maxWifi,
                         $planId,
                     ]);
                     flash('success', "Plan '{$name}' update ho gaya.");
@@ -343,7 +351,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Duration (Days)</label>
                     <input type="number" name="duration_days" id="planDays" value="30" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
@@ -359,6 +367,10 @@ require_once __DIR__ . '/includes/header.php';
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Max Devices</label>
                     <input type="number" name="max_devices" id="planDev" value="5" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Max Wi-Fi QR</label>
+                    <input type="number" name="max_wifi_credentials" id="planWifi" value="1" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
                 </div>
             </div>
 
@@ -484,6 +496,7 @@ function openPlanModal(d = null) {
     document.getElementById('planBr').value = d ? d.max_branches : 1;
     document.getElementById('planSt').value = d ? d.max_staff : 10;
     document.getElementById('planDev').value = d ? d.max_devices : 5;
+    document.getElementById('planWifi').value = d && d.max_wifi_credentials ? d.max_wifi_credentials : 1;
     document.getElementById('planFeatures').value = d ? (d.features || '') : '';
     document.getElementById('planActive').checked = d ? Number(d.is_active) === 1 : true;
 

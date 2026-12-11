@@ -78,6 +78,16 @@ class FeatureFlags
             'description' => 'Customize thermal receipt header, footer, font & QR',
             'basic'       => false,
         ],
+        'whatsapp_marketing' => [
+            'label'       => 'WhatsApp Bulk Marketing',
+            'description' => 'Send approved WhatsApp template campaigns via Meta Cloud API',
+            'basic'       => false,
+        ],
+        'wifi_qr' => [
+            'label'       => 'Wi-Fi QR & Credentials',
+            'description' => 'Upload restaurant Wi-Fi QR codes & credentials (plan-limited)',
+            'basic'       => false,
+        ],
     ];
 
     /**

@@ -65,6 +65,10 @@ import com.ais.restroos.core.theme.StatusGreen
 import com.ais.restroos.core.theme.StatusRed
 import com.ais.restroos.core.theme.SurfaceWhite
 import com.ais.restroos.core.theme.TextSecondary
+import com.ais.restroos.core.theme.WhatsAppCardBg
+import com.ais.restroos.core.theme.WhatsAppGreen
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.ais.restroos.data.sync.SyncManager
 import com.ais.restroos.data.sync.SyncState
 import com.ais.restroos.domain.model.PrinterState
@@ -577,6 +581,71 @@ fun DashboardScreen(
                                 }
                             }
                         }
+                    }
+                }
+
+                // [MODULAR FEATURE] WhatsApp Bulk Offers Card — remove this block to disable
+                Spacer(modifier = Modifier.height(14.dp))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onWhatsAppClick() },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = WhatsAppCardBg),
+                    border = BorderStroke(1.dp, WhatsAppGreen.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(WhatsAppGreen.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Campaign,
+                                    contentDescription = "WhatsApp Bulk Offers",
+                                    tint = WhatsAppGreen,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "WhatsApp Bulk Offers",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = DarkNavy
+                                    )
+                                )
+                                Text(
+                                    text = "Send catchy promos & offers to customers via Meta API",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = TextSecondary,
+                                        fontSize = 11.5.sp
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Open WhatsApp Marketing",
+                            tint = WhatsAppGreen,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }

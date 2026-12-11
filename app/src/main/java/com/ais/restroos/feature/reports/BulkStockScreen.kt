@@ -25,10 +25,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -102,6 +106,9 @@ fun BulkStockScreen(
     var selectedItemForIssue by remember { mutableStateOf<BulkStockItemDto?>(null) }
     var staffSearchFilter by remember { mutableStateOf("") }
     var selectedItemFilterId by remember { mutableStateOf<String?>(null) }
+    var itemToDelete by remember { mutableStateOf<BulkStockItemDto?>(null) }
+    var issueToDelete by remember { mutableStateOf<BulkStockIssueDto?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         BulkStockRepository.loadAll()
@@ -245,7 +252,8 @@ fun BulkStockScreen(
                             onViewHistoryClick = {
                                 selectedItemFilterId = item.id
                                 selectedTab = 1
-                            }
+                            },
+                            onDeleteClick = { itemToDelete = item }
                         )
                     }
                 }
@@ -322,13 +330,100 @@ fun BulkStockScreen(
                             BulkIssueHistoryCard(
                                 issue = issue,
                                 qtyFormat = qtyFormat,
-                                moneyFormat = moneyFormat
+                                moneyFormat = moneyFormat,
+                                onDeleteClick = { issueToDelete = issue }
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    // Delete Store Stock Item Confirmation
+    itemToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { if (!isDeleting) itemToDelete = null },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(16.dp),
+            title = { Text("Delete Store Stock Item?", fontWeight = FontWeight.Bold, color = DarkNavy) },
+            text = {
+                Text("Delete '${target.item_name}' and its issue history from Store Stock?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (isDeleting) return@Button
+                        isDeleting = true
+                        scope.launch {
+                            try {
+                                val res = BulkStockRepository.deleteBulkStock(target.id)
+                                if (res.isSuccess) {
+                                    Toast.makeText(context, "Store stock deleted!", Toast.LENGTH_SHORT).show()
+                                    itemToDelete = null
+                                } else {
+                                    Toast.makeText(context, res.exceptionOrNull()?.message ?: "Delete failed", Toast.LENGTH_SHORT).show()
+                                }
+                            } finally {
+                                isDeleting = false
+                            }
+                        }
+                    },
+                    enabled = !isDeleting,
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusRed)
+                ) {
+                    Text("Delete", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (!isDeleting) itemToDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Delete Issue Register Entry Confirmation
+    issueToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { if (!isDeleting) issueToDelete = null },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(16.dp),
+            title = { Text("Delete Issue Entry?", fontWeight = FontWeight.Bold, color = DarkNavy) },
+            text = {
+                Text("Delete issue of ${qtyFormat.format(target.quantity)} ${target.unit} ${target.item_name} (${target.issued_to_name})? This quantity will be restored to Store Stock.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (isDeleting) return@Button
+                        isDeleting = true
+                        scope.launch {
+                            try {
+                                val res = BulkStockRepository.deleteBulkStockIssue(target.id)
+                                if (res.isSuccess) {
+                                    Toast.makeText(context, "Issue deleted & stock restored!", Toast.LENGTH_SHORT).show()
+                                    issueToDelete = null
+                                } else {
+                                    Toast.makeText(context, res.exceptionOrNull()?.message ?: "Delete failed", Toast.LENGTH_SHORT).show()
+                                }
+                            } finally {
+                                isDeleting = false
+                            }
+                        }
+                    },
+                    enabled = !isDeleting,
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusRed)
+                ) {
+                    Text("Delete", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (!isDeleting) issueToDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     // Issue Stock Bottom Sheet
@@ -420,7 +515,8 @@ private fun BulkStockItemCard(
     qtyFormat: DecimalFormat,
     moneyFormat: DecimalFormat,
     onIssueClick: () -> Unit,
-    onViewHistoryClick: () -> Unit
+    onViewHistoryClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     val ratio = if (item.total_purchased_qty > 0) {
         (item.current_stock / item.total_purchased_qty).toFloat().coerceIn(0f, 1f)
@@ -455,17 +551,30 @@ private fun BulkStockItemCard(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isLow) Color(0xFFFEE2E2) else Color(0xFFDCFCE7)
-                ) {
-                    Text(
-                        text = "${qtyFormat.format(item.current_stock)} ${item.unit} left",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isLow) StatusRed else StatusGreen,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isLow) Color(0xFFFEE2E2) else Color(0xFFDCFCE7)
+                    ) {
+                        Text(
+                            text = "${qtyFormat.format(item.current_stock)} ${item.unit} left",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isLow) StatusRed else StatusGreen,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onDeleteClick,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Delete Stock Item",
+                            tint = StatusRed,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
@@ -545,7 +654,8 @@ private fun BulkStockItemCard(
 private fun BulkIssueHistoryCard(
     issue: BulkStockIssueDto,
     qtyFormat: DecimalFormat,
-    moneyFormat: DecimalFormat
+    moneyFormat: DecimalFormat,
+    onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -591,18 +701,31 @@ private fun BulkIssueHistoryCard(
                 )
             }
 
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "₹${moneyFormat.format(issue.total_cost)}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp,
-                    color = DarkNavy
-                )
-                Text(
-                    text = "Est. Cost",
-                    fontSize = 10.sp,
-                    color = TextSecondary
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "₹${moneyFormat.format(issue.total_cost)}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        color = DarkNavy
+                    )
+                    Text(
+                        text = "Est. Cost",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                }
+                IconButton(
+                    onClick = onDeleteClick,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete Issue Entry",
+                        tint = StatusRed,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }

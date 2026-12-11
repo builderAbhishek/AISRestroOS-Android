@@ -49,6 +49,9 @@ import com.ais.restroos.core.theme.RoyalBlue
 import com.ais.restroos.core.theme.StatusGreen
 import com.ais.restroos.core.theme.SurfaceWhite
 import com.ais.restroos.core.theme.TextSecondary
+import com.ais.restroos.core.theme.WhatsAppCardBg
+import com.ais.restroos.core.theme.WhatsAppGreen
+import androidx.compose.material.icons.filled.Campaign
 
 @Composable
 fun ReportsScreen(
@@ -58,6 +61,7 @@ fun ReportsScreen(
     onNavigateToStockSummary: () -> Unit,
     onNavigateToExpenseReport: () -> Unit = {},
     onNavigateToBulkStock: () -> Unit = {},
+    onNavigateToWhatsAppCampaigns: () -> Unit = {},
     onNavigateToInsights: () -> Unit = {},
     onBackClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -253,7 +257,15 @@ fun ReportsScreen(
                     onClick = onNavigateToBulkStock,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.weight(1f))
+                ReportGridCard(
+                    title = "WhatsApp Campaigns",
+                    subtitle = "Sent offers & delivery logs",
+                    icon = Icons.Default.Campaign,
+                    accentColor = WhatsAppGreen,
+                    bgTint = WhatsAppCardBg,
+                    onClick = onNavigateToWhatsAppCampaigns,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

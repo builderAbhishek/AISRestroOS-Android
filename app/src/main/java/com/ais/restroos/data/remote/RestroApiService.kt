@@ -1,6 +1,16 @@
 package com.ais.restroos.data.remote
 
 import com.ais.restroos.data.remote.dtos.ApiResponseWrapper
+import com.ais.restroos.data.remote.dtos.ProcessBatchResponseDto
+import com.ais.restroos.data.remote.dtos.SaveWhatsAppConfigRequest
+import com.ais.restroos.data.remote.dtos.SendWhatsAppOfferRequest
+import com.ais.restroos.data.remote.dtos.SendWhatsAppOfferResponseDto
+import com.ais.restroos.data.remote.dtos.WhatsAppCampaignDto
+import com.ais.restroos.data.remote.dtos.WhatsAppConfigDto
+import com.ais.restroos.data.remote.dtos.WhatsAppTemplateDto
+import com.ais.restroos.data.remote.dtos.WhatsAppTestResultDto
+import com.ais.restroos.data.remote.dtos.WifiCredentialDto
+import com.ais.restroos.data.remote.dtos.WifiListResponseDto
 import com.ais.restroos.data.remote.dtos.AuthData
 import com.ais.restroos.data.remote.dtos.BulkStockIssueDto
 import com.ais.restroos.data.remote.dtos.BulkStockItemDto
@@ -124,6 +134,16 @@ interface RestroApiService {
         @Body request: KhataRecordRequest
     ): Response<ApiResponseWrapper<Map<String, Any?>>>
 
+    @DELETE("customers/khata")
+    suspend fun deleteKhataCustomer(
+        @Query("mobile_number") mobileNumber: String
+    ): Response<ApiResponseWrapper<Any?>>
+
+    @DELETE("customers/{id}")
+    suspend fun deleteCustomer(
+        @Path("id") id: String
+    ): Response<ApiResponseWrapper<Any?>>
+
     @POST("customers")
     suspend fun createCustomer(
         @Body request: CustomerSyncDto
@@ -227,6 +247,16 @@ interface RestroApiService {
         @Query("date") date: String? = null
     ): Response<ApiResponseWrapper<List<BulkStockIssueDto>>>
 
+    @DELETE("inventory/bulk-stock/{id}")
+    suspend fun deleteBulkStock(
+        @Path("id") id: String
+    ): Response<ApiResponseWrapper<Any?>>
+
+    @DELETE("inventory/bulk-stock/issues/{id}")
+    suspend fun deleteBulkStockIssue(
+        @Path("id") id: String
+    ): Response<ApiResponseWrapper<Any?>>
+
     // --- RESTAURANT PROFILE, STAFF & SUBSCRIPTION PLANS ---
     @GET("restaurant/profile")
     suspend fun getRestaurantProfile(): Response<ApiResponseWrapper<RestaurantProfileDto>>
@@ -285,4 +315,51 @@ interface RestroApiService {
     suspend fun uploadReceiptQr(
         @Part image: MultipartBody.Part
     ): Response<ApiResponseWrapper<Map<String, String>>>
+
+    // --- WHATSAPP CLOUD API MARKETING ---
+    @GET("whatsapp/config")
+    suspend fun getWhatsAppConfig(): Response<ApiResponseWrapper<WhatsAppConfigDto>>
+
+    @POST("whatsapp/config")
+    suspend fun saveWhatsAppConfig(
+        @Body request: SaveWhatsAppConfigRequest
+    ): Response<ApiResponseWrapper<WhatsAppConfigDto>>
+
+    @POST("whatsapp/test")
+    suspend fun testWhatsAppConnection(): Response<ApiResponseWrapper<WhatsAppTestResultDto>>
+
+    @GET("whatsapp/templates")
+    suspend fun getWhatsAppTemplates(): Response<ApiResponseWrapper<List<WhatsAppTemplateDto>>>
+
+    @GET("whatsapp/campaigns")
+    suspend fun getWhatsAppCampaigns(): Response<ApiResponseWrapper<List<WhatsAppCampaignDto>>>
+
+    @POST("whatsapp/campaigns/send")
+    suspend fun sendWhatsAppOffer(
+        @Body request: SendWhatsAppOfferRequest
+    ): Response<ApiResponseWrapper<SendWhatsAppOfferResponseDto>>
+
+    @POST("whatsapp/campaigns/{id}/process")
+    suspend fun processWhatsAppCampaignBatch(
+        @Path("id") id: String
+    ): Response<ApiResponseWrapper<ProcessBatchResponseDto>>
+
+    // --- RESTAURANT WI-FI QR & CREDENTIALS ---
+    @GET("wifi")
+    suspend fun getWifiCredentials(): Response<ApiResponseWrapper<WifiListResponseDto>>
+
+    @Multipart
+    @POST("wifi")
+    suspend fun saveWifiCredential(
+        @Part("id") id: RequestBody,
+        @Part("ssid") ssid: RequestBody,
+        @Part("password") password: RequestBody,
+        @Part("remove_qr") removeQr: RequestBody,
+        @Part qrImage: MultipartBody.Part?
+    ): Response<ApiResponseWrapper<WifiCredentialDto>>
+
+    @DELETE("wifi/{id}")
+    suspend fun deleteWifiCredential(
+        @Path("id") id: String
+    ): Response<ApiResponseWrapper<Any?>>
 }

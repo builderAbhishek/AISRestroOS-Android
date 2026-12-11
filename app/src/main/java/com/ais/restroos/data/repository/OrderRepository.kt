@@ -383,8 +383,7 @@ object OrderRepository {
                 _onHoldOrders.update { list ->
                     list.filterNot {
                         it.orderId == order.orderId ||
-                            it.orderId == finalOrder.orderId ||
-                            (!it.tableNumber.isNullOrBlank() && it.tableNumber == finalOrder.tableNumber)
+                            it.orderId == finalOrder.orderId
                     }
                 }
                 _closedOrders.update { list ->

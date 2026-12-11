@@ -26,6 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Star
@@ -66,6 +69,7 @@ import com.ais.restroos.core.theme.DarkNavy
 import com.ais.restroos.core.theme.LightBorder
 import com.ais.restroos.core.theme.RoyalBlue
 import com.ais.restroos.core.theme.RoyalBlueLight
+import com.ais.restroos.core.theme.StatusRed
 import com.ais.restroos.core.theme.SurfaceWhite
 import com.ais.restroos.core.theme.TextSecondary
 import com.ais.restroos.data.repository.CustomerRepository
@@ -76,9 +80,53 @@ fun RegularCustomersScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val customers by CustomerRepository.customers.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
+    var customerToDelete by remember { mutableStateOf<com.ais.restroos.domain.model.Customer?>(null) }
+    var isDeletingCustomer by remember { mutableStateOf(false) }
+
+    if (customerToDelete != null) {
+        val target = customerToDelete!!
+        AlertDialog(
+            onDismissRequest = { if (!isDeletingCustomer) customerToDelete = null },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(16.dp),
+            title = { Text("Delete Customer?", fontWeight = FontWeight.Bold, color = DarkNavy) },
+            text = { Text("Delete ${target.name} (+91 ${target.mobileNumber}) from your customer directory?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (isDeletingCustomer) return@Button
+                        isDeletingCustomer = true
+                        scope.launch {
+                            try {
+                                val res = CustomerRepository.deleteCustomer(target.id)
+                                if (res.isSuccess) {
+                                    Toast.makeText(context, "${target.name} deleted", Toast.LENGTH_SHORT).show()
+                                    customerToDelete = null
+                                } else {
+                                    Toast.makeText(context, "Failed to delete customer", Toast.LENGTH_SHORT).show()
+                                }
+                            } finally {
+                                isDeletingCustomer = false
+                            }
+                        }
+                    },
+                    enabled = !isDeletingCustomer,
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusRed)
+                ) {
+                    Text("Delete", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (!isDeletingCustomer) customerToDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     LaunchedEffect(Unit) {
         CustomerRepository.fetchCustomersFromBackend()
@@ -159,48 +207,14 @@ fun RegularCustomersScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(bottom = paddingValues.calculateBottomPadding())
                 .background(BackgroundLight)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF0F172A),
-                shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Column {
-                        Text(
-                            text = "Manage Customers",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 19.sp,
-                                color = Color.White
-                            )
-                        )
-                        Text(
-                            text = "${customers.size} saved customers",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color(0xFF94A3B8),
-                                fontSize = 11.5.sp
-                            )
-                        )
-                    }
-                }
-            }
+            com.ais.restroos.core.components.DarkNavyHeaderBar(
+                title = "Manage Customers",
+                subtitle = "${customers.size} saved customers",
+                onBackClick = onBackClick
+            )
 
             OutlinedTextField(
                 value = searchQuery,
@@ -326,6 +340,16 @@ fun RegularCustomersScreen(
                                     imageVector = Icons.Default.Call,
                                     contentDescription = "Call Customer",
                                     tint = RoyalBlue,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { customerToDelete = cust }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Delete Customer",
+                                    tint = StatusRed,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }

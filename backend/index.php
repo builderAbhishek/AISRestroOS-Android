@@ -58,6 +58,8 @@ use AISRestro\Modules\SubscriptionController;
 use AISRestro\Modules\SyncController;
 use AISRestro\Modules\RestaurantController;
 use AISRestro\Modules\StaffController;
+use AISRestro\Modules\WhatsAppController;
+use AISRestro\Modules\WifiController;
 
 // Enable CORS and security headers
 Helpers::setCorsHeaders();
@@ -145,8 +147,9 @@ $router->post('/menu-items/upload-image', [MenuController::class, 'uploadImage']
 // --- 5. CUSTOMERS & KHATA MODULE ---
 $router->get('/customers',        [CustomerController::class, 'index'],       $authTenantMiddlewares);
 $router->post('/customers',       [CustomerController::class, 'store'],       $authTenantMiddlewares);
-$router->get('/customers/khata',  [CustomerController::class, 'khataLedger'], $authTenantMiddlewares);
-$router->post('/customers/khata', [CustomerController::class, 'recordKhata'], $authTenantMiddlewares);
+$router->get('/customers/khata',    [CustomerController::class, 'khataLedger'], $authTenantMiddlewares);
+$router->post('/customers/khata',   [CustomerController::class, 'recordKhata'], $authTenantMiddlewares);
+$router->delete('/customers/khata', [CustomerController::class, 'deleteKhata'], $authTenantMiddlewares);
 $router->get('/customers/{id}',   [CustomerController::class, 'show'],        $authTenantMiddlewares);
 $router->delete('/customers/{id}',[CustomerController::class, 'destroy'],     $authTenantMiddlewares);
 
@@ -186,9 +189,11 @@ $router->get('/inventory/purchases',        [InventoryController::class, 'listPu
 $router->post('/inventory/purchases',       [InventoryController::class, 'storePurchase'],  $authTenantMiddlewares);
 $router->delete('/inventory/purchases/{id}',[InventoryController::class, 'deletePurchase'], $authTenantMiddlewares);
 $router->get('/inventory/daily-summary',    [InventoryController::class, 'dailySummary'],   $authTenantMiddlewares);
-$router->get('/inventory/bulk-stock',       [InventoryController::class, 'listBulkStock'],  $authTenantMiddlewares);
-$router->post('/inventory/bulk-stock/issue',[InventoryController::class, 'issueBulkStock'], $authTenantMiddlewares);
-$router->get('/inventory/bulk-stock/issues',[InventoryController::class, 'listBulkStockIssues'], $authTenantMiddlewares);
+$router->get('/inventory/bulk-stock',         [InventoryController::class, 'listBulkStock'],       $authTenantMiddlewares);
+$router->post('/inventory/bulk-stock/issue',  [InventoryController::class, 'issueBulkStock'],      $authTenantMiddlewares);
+$router->get('/inventory/bulk-stock/issues',  [InventoryController::class, 'listBulkStockIssues'], $authTenantMiddlewares);
+$router->delete('/inventory/bulk-stock/issues/{id}', [InventoryController::class, 'deleteBulkStockIssue'], $authTenantMiddlewares);
+$router->delete('/inventory/bulk-stock/{id}', [InventoryController::class, 'deleteBulkStock'],     $authTenantMiddlewares);
 
 // --- 11. REPORTS MODULE ---
 $router->get('/reports/sales',    [ReportController::class, 'sales'],    $authTenantMiddlewares);
@@ -220,6 +225,23 @@ $router->delete('/staff-directory/{id}', [StaffController::class,     'deleteDir
 // --- 15. OFFLINE REALTIME SYNC ENGINE ---
 $router->post('/sync/push', [SyncController::class, 'push'], $authTenantMiddlewares);
 $router->get('/sync/pull',  [SyncController::class, 'pull'], $authTenantMiddlewares);
+
+// --- 16. WHATSAPP CLOUD API MARKETING MODULE ---
+$router->get('/whatsapp/config',                  [WhatsAppController::class, 'getConfig'],       $authTenantMiddlewares);
+$router->post('/whatsapp/config',                 [WhatsAppController::class, 'saveConfig'],      $authTenantMiddlewares);
+$router->post('/whatsapp/test',                   [WhatsAppController::class, 'testConnection'],  $authTenantMiddlewares);
+$router->get('/whatsapp/templates',               [WhatsAppController::class, 'listTemplates'],   $authTenantMiddlewares);
+$router->get('/whatsapp/campaigns',               [WhatsAppController::class, 'listCampaigns'],   $authTenantMiddlewares);
+$router->post('/whatsapp/campaigns/send',         [WhatsAppController::class, 'sendBulkOffer'],   $authTenantMiddlewares);
+$router->post('/whatsapp/campaigns/{id}/process', [WhatsAppController::class, 'processCampaign'], $authTenantMiddlewares);
+$router->get('/whatsapp/cron/process',            [WhatsAppController::class, 'cronProcessQueue']);
+$router->get('/webhooks/whatsapp',                [WhatsAppController::class, 'webhookVerify']);
+$router->post('/webhooks/whatsapp',               [WhatsAppController::class, 'webhookReceive']);
+
+// --- 17. RESTAURANT WI-FI QR & CREDENTIALS ---
+$router->get('/wifi',         [WifiController::class, 'index'],   $authTenantMiddlewares);
+$router->post('/wifi',        [WifiController::class, 'store'],   $authTenantMiddlewares);
+$router->delete('/wifi/{id}', [WifiController::class, 'destroy'], $authTenantMiddlewares);
 
 // Dispatch incoming HTTP request
 $router->dispatch($request);

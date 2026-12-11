@@ -5,9 +5,15 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 object NetworkMonitor {
 
@@ -17,6 +23,27 @@ object NetworkMonitor {
     @Volatile
     private var initialized = false
     private var appContext: Context? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var offlineDebounceJob: Job? = null
+
+    private fun postConnectivityUpdate(online: Boolean) {
+        if (online) {
+            offlineDebounceJob?.cancel()
+            offlineDebounceJob = null
+            _isOnline.value = true
+        } else {
+            if (!_isOnline.value || offlineDebounceJob?.isActive == true) return
+            offlineDebounceJob = scope.launch {
+                // Wait 2.5s before showing offline dialog so lock/unlock & Wi-Fi handoffs don't flicker
+                delay(2500L)
+                val ctx = appContext
+                val stillOffline = ctx == null || !checkConnectivityNow(ctx)
+                if (stillOffline) {
+                    _isOnline.value = false
+                }
+            }
+        }
+    }
 
     fun initialize(context: Context) {
         if (initialized) return
@@ -33,17 +60,15 @@ object NetworkMonitor {
 
             cm.registerNetworkCallback(request, object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    _isOnline.value = checkConnectivityNow(context.applicationContext)
+                    postConnectivityUpdate(checkConnectivityNow(context.applicationContext))
                 }
 
                 override fun onLost(network: Network) {
-                    _isOnline.value = checkConnectivityNow(context.applicationContext)
+                    postConnectivityUpdate(checkConnectivityNow(context.applicationContext))
                 }
 
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-                    val hasInternet = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    val validated = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                    _isOnline.value = hasInternet && validated
+                    postConnectivityUpdate(checkConnectivityNow(context.applicationContext))
                 }
             })
         } catch (_: Exception) {
@@ -54,7 +79,13 @@ object NetworkMonitor {
     fun refreshStatus(): Boolean {
         val ctx = appContext ?: return _isOnline.value
         val online = checkConnectivityNow(ctx)
-        _isOnline.value = online
+        if (online) {
+            offlineDebounceJob?.cancel()
+            offlineDebounceJob = null
+            _isOnline.value = true
+        } else {
+            _isOnline.value = false
+        }
         return online
     }
 

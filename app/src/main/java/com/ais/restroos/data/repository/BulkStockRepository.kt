@@ -83,4 +83,32 @@ object BulkStockRepository {
             Result.failure(IllegalStateException("Network error: ${e.localizedMessage ?: "Check internet connection"}"))
         }
     }
+
+    suspend fun deleteBulkStock(id: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val resp = RetrofitClient.apiService.deleteBulkStock(id)
+            if (resp.isSuccessful && resp.body()?.status == "success") {
+                loadAll()
+                Result.success(Unit)
+            } else {
+                Result.failure(IllegalStateException(resp.body()?.message ?: "Failed to delete stock item (${resp.code()})"))
+            }
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException("Network error: ${e.localizedMessage ?: "Check internet connection"}"))
+        }
+    }
+
+    suspend fun deleteBulkStockIssue(id: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val resp = RetrofitClient.apiService.deleteBulkStockIssue(id)
+            if (resp.isSuccessful && resp.body()?.status == "success") {
+                loadAll()
+                Result.success(Unit)
+            } else {
+                Result.failure(IllegalStateException(resp.body()?.message ?: "Failed to delete issue (${resp.code()})"))
+            }
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException("Network error: ${e.localizedMessage ?: "Check internet connection"}"))
+        }
+    }
 }

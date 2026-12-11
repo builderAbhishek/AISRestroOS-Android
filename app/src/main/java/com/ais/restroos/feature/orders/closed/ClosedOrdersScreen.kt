@@ -150,49 +150,19 @@ fun ClosedOrdersScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // A. Top App Bar
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = BackgroundLight,
-                shadowElevation = 0.dp
+            // A. Top App Bar (Dark Navy Header matching Daily Hisaab)
+            com.ais.restroos.core.components.DarkNavyHeaderBar(
+                title = "Closed Orders",
+                subtitle = "Completed Bills & Invoices",
+                onBackClick = onBackClick
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBackClick) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Back",
-                                tint = DarkNavy,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Text(
-                            text = "Closed Order",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = DarkNavy
-                            )
-                        )
-                    }
-
-                    IconButton(onClick = { viewModel.refreshOrders() }) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh",
-                            tint = RoyalBlue,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                IconButton(onClick = { viewModel.refreshOrders() }) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Refresh",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
 

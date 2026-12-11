@@ -54,7 +54,8 @@ data class AddOrderUiState(
     val toastMessage: String? = null,
     val isImageView: Boolean = true,
     val isKotPrintEnabled: Boolean = true,
-    val isAutoPrintBillEnabled: Boolean = false
+    val isAutoPrintBillEnabled: Boolean = false,
+    val isSubmittingOrder: Boolean = false
 ) {
     val totalItemCount: Int
         get() = cart.values.sumOf { it.quantity }
@@ -63,10 +64,10 @@ data class AddOrderUiState(
         get() = cart.values.sumOf { it.totalPrice }
 
     val taxAmount: Double
-        get() = (cartSubtotal - discountAmount).coerceAtLeast(0.0) * (taxPercentage / 100.0)
+        get() = (cartSubtotal - discountAmount.coerceIn(0.0, cartSubtotal)).coerceAtLeast(0.0) * (taxPercentage / 100.0)
 
     val grandTotal: Double
-        get() = (cartSubtotal - discountAmount + taxAmount + serviceChargeAmount).coerceAtLeast(0.0)
+        get() = (cartSubtotal - discountAmount.coerceIn(0.0, cartSubtotal) + taxAmount + serviceChargeAmount.coerceAtLeast(0.0)).coerceAtLeast(0.0)
 
     val isCustomerPhoneValid: Boolean
         get() = customerPhone.length == 10 && customerPhone.all { it.isDigit() }
@@ -305,7 +306,8 @@ class AddOrderViewModel(
     }
 
     fun applyDiscount(amount: Double) {
-        _uiState.update { it.copy(discountAmount = amount, showDiscountDialog = false) }
+        val maxDiscount = _uiState.value.cartSubtotal.coerceAtLeast(0.0)
+        _uiState.update { it.copy(discountAmount = amount.coerceIn(0.0, maxDiscount), showDiscountDialog = false) }
     }
 
     fun openServiceChargeDialog() {
@@ -317,7 +319,7 @@ class AddOrderViewModel(
     }
 
     fun applyServiceCharge(amount: Double) {
-        _uiState.update { it.copy(serviceChargeAmount = amount, showServiceChargeDialog = false) }
+        _uiState.update { it.copy(serviceChargeAmount = amount.coerceAtLeast(0.0), showServiceChargeDialog = false) }
     }
 
     fun onCustomerPhoneChange(phone: String) {
@@ -365,22 +367,45 @@ class AddOrderViewModel(
         }
     }
 
+    private fun resolveCartEntry(orderItem: OrderItem): Pair<String, CartItem> {
+        val allMenu = menuRepo.menuItems.value
+        val directMatch = allMenu.find { it.name == orderItem.name }
+        if (directMatch != null) {
+            return directMatch.id to CartItem(directMatch, orderItem.quantity)
+        }
+        // Match variant format: "Item Name (VariantName)"
+        val variantMatch = Regex("^(.+?)\\s*\\(([^)]+)\\)$").find(orderItem.name.trim())
+        if (variantMatch != null) {
+            val baseName = variantMatch.groupValues[1].trim()
+            val varName = variantMatch.groupValues[2].trim()
+            val baseItem = allMenu.find { it.name.equals(baseName, ignoreCase = true) }
+            if (baseItem != null) {
+                val cartKey = "${baseItem.id}__$varName"
+                val variantItem = baseItem.copy(name = "${baseItem.name} ($varName)", price = orderItem.price)
+                return cartKey to CartItem(variantItem, orderItem.quantity)
+            }
+        }
+        val fallback = POSMenuItem(
+            id = UUID.randomUUID().toString(),
+            code = "00",
+            name = orderItem.name,
+            category = "Custom",
+            price = orderItem.price
+        )
+        return fallback.id to CartItem(fallback, orderItem.quantity)
+    }
+
     fun loadOrderForEditing(orderId: String) {
+        // Immediately clear stale state before async fetch so previous cart/discount never flashes
+        resetForNewOrder()
         viewModelScope.launch {
             val heldOrder = orderRepo.getOrderById(orderId)
             if (heldOrder != null) {
                 originalHeldOrderItems = heldOrder.items.associate { it.name to it.quantity }
                 val newCart = mutableMapOf<String, CartItem>()
                 heldOrder.items.forEach { orderItem ->
-                    val posItem = menuRepo.menuItems.value.find { it.name == orderItem.name }
-                        ?: POSMenuItem(
-                            id = UUID.randomUUID().toString(),
-                            code = "00",
-                            name = orderItem.name,
-                            category = "Custom",
-                            price = orderItem.price
-                        )
-                    newCart[posItem.id] = CartItem(posItem, orderItem.quantity)
+                    val (key, cartItem) = resolveCartEntry(orderItem)
+                    newCart[key] = cartItem
                 }
 
                 val restoredCust = if (!heldOrder.customerPhone.isNullOrBlank()) {
@@ -393,14 +418,24 @@ class AddOrderViewModel(
                         )
                 } else null
 
+                val restoredType = try {
+                    OrderType.valueOf(heldOrder.orderType)
+                } catch (_: Exception) {
+                    OrderType.DINE_IN
+                }
+
                 _uiState.update {
                     it.copy(
                         editingOrderId = heldOrder.orderId,
                         tableNumber = heldOrder.tableNumber ?: "G1",
+                        orderType = restoredType,
                         cart = newCart,
                         customerName = heldOrder.customerName.orEmpty(),
                         customerPhone = heldOrder.customerPhone.orEmpty(),
                         attachedCustomer = restoredCust,
+                        discountAmount = 0.0,
+                        serviceChargeAmount = 0.0,
+                        paymentMethod = PaymentMethod.CASH,
                         occupiedTablePrompt = null
                     )
                 }
@@ -410,22 +445,32 @@ class AddOrderViewModel(
                     originalHeldOrderItems = closedOrder.items.associate { it.name to it.quantity }
                     val newCart = mutableMapOf<String, CartItem>()
                     closedOrder.items.forEach { orderItem ->
-                        val posItem = menuRepo.menuItems.value.find { it.name == orderItem.name }
-                            ?: POSMenuItem(
-                                id = UUID.randomUUID().toString(),
-                                code = "00",
-                                name = orderItem.name,
-                                category = "Custom",
-                                price = orderItem.price
-                            )
-                        newCart[posItem.id] = CartItem(posItem, orderItem.quantity)
+                        val (key, cartItem) = resolveCartEntry(orderItem)
+                        newCart[key] = cartItem
+                    }
+
+                    val restoredPay = try {
+                        PaymentMethod.valueOf(closedOrder.paymentMethod)
+                    } catch (_: Exception) {
+                        PaymentMethod.CASH
+                    }
+                    val restoredType = try {
+                        OrderType.valueOf(closedOrder.orderType)
+                    } catch (_: Exception) {
+                        OrderType.DINE_IN
                     }
 
                     _uiState.update {
                         it.copy(
                             editingOrderId = closedOrder.orderId,
                             tableNumber = closedOrder.tableNumber ?: "G1",
+                            orderType = restoredType,
                             cart = newCart,
+                            customerName = closedOrder.customerName.orEmpty(),
+                            customerPhone = closedOrder.customerPhone.orEmpty(),
+                            discountAmount = closedOrder.discountAmount,
+                            serviceChargeAmount = closedOrder.serviceCharge,
+                            paymentMethod = restoredPay,
                             occupiedTablePrompt = null
                         )
                     }
@@ -435,13 +480,16 @@ class AddOrderViewModel(
     }
 
     fun saveAndHoldOrder(onSuccess: () -> Unit) {
+        if (_uiState.value.isSubmittingOrder) return
         val currentCart = _uiState.value.cart
         if (currentCart.isEmpty()) {
             _uiState.update { it.copy(toastMessage = "Cart is empty! Add items first.") }
             return
         }
 
+        _uiState.update { it.copy(isSubmittingOrder = true) }
         viewModelScope.launch {
+            try {
             // Guard: Prevent creating new conflicting order on an occupied table
             if (_uiState.value.orderType == OrderType.DINE_IN && _uiState.value.editingOrderId == null) {
                 val occupiedTable = _uiState.value.tables.find {
@@ -536,21 +584,17 @@ class AddOrderViewModel(
                 printMsg = "Order updated (No new items for kitchen)."
             }
 
-            originalHeldOrderItems = emptyMap()
-
-            _uiState.update {
-                it.copy(
-                    cart = emptyMap(),
-                    editingOrderId = null,
-                    occupiedTablePrompt = null,
-                    toastMessage = printMsg
-                )
-            }
+            resetForNewOrder()
+            _uiState.update { it.copy(toastMessage = printMsg) }
             onSuccess()
+            } finally {
+                _uiState.update { it.copy(isSubmittingOrder = false) }
+            }
         }
     }
 
     fun completeBillingOrder(shouldPrint: Boolean = false, onSuccess: (String) -> Unit) {
+        if (_uiState.value.isSubmittingOrder) return
         val currentCart = _uiState.value.cart
         if (currentCart.isEmpty()) {
             _uiState.update { it.copy(toastMessage = "Cart is empty! Add items first.") }
@@ -562,7 +606,9 @@ class AddOrderViewModel(
             return
         }
 
+        _uiState.update { it.copy(isSubmittingOrder = true) }
         viewModelScope.launch {
+            try {
             val invoiceId = orderRepo.getNextInvoiceNumber()
             val orderItems = currentCart.values.map {
                 OrderItem(
@@ -624,16 +670,11 @@ class AddOrderViewModel(
                 BluetoothPrinterService.printData(bytes)
             }
 
-            originalHeldOrderItems = emptyMap()
-
-            _uiState.update {
-                it.copy(
-                    cart = emptyMap(),
-                    editingOrderId = null,
-                    occupiedTablePrompt = null
-                )
-            }
+            resetForNewOrder()
             onSuccess(confirmedClosedOrder.invoiceNumber)
+            } finally {
+                _uiState.update { it.copy(isSubmittingOrder = false) }
+            }
         }
     }
 
@@ -641,6 +682,7 @@ class AddOrderViewModel(
         if (_uiState.value.cart.isNotEmpty()) {
             _uiState.update { it.copy(showUnsavedDialog = true) }
         } else {
+            resetForNewOrder()
             onConfirmBack()
         }
     }
@@ -650,25 +692,27 @@ class AddOrderViewModel(
     }
 
     fun confirmDiscardCart(onConfirmBack: () -> Unit) {
-        originalHeldOrderItems = emptyMap()
-        _uiState.update { it.copy(cart = emptyMap(), showUnsavedDialog = false) }
+        resetForNewOrder()
         onConfirmBack()
     }
 
     fun resetForNewOrder() {
         originalHeldOrderItems = emptyMap()
-        val defaultTax = prefsManager?.let { 0.0 } ?: 0.0
         _uiState.update {
             it.copy(
                 editingOrderId = null,
                 cart = emptyMap(),
                 tableNumber = "",
+                orderType = OrderType.DINE_IN,
+                paymentMethod = PaymentMethod.CASH,
                 customerName = "",
                 customerPhone = "",
+                saveAsRegularCustomer = false,
                 attachedCustomer = null,
                 discountAmount = 0.0,
                 serviceChargeAmount = 0.0,
                 occupiedTablePrompt = null,
+                showUnsavedDialog = false,
                 searchQuery = "",
                 selectedCategory = "All"
             )
