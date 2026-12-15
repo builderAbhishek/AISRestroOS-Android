@@ -58,7 +58,8 @@ enum class AppFeature(
     REGULAR_CUSTOMERS("regular_customers", "Regular Customers CRM", "Maintain your regular customer directory."),
     RECEIPT_SETTINGS("receipt_settings", "Custom Receipt Settings", "Customize receipt header, footer, font & QR code."),
     WHATSAPP_MARKETING("whatsapp_marketing", "WhatsApp Bulk Marketing", "Send approved WhatsApp template campaigns via Meta Cloud API."),
-    WIFI_QR("wifi_qr", "Wi-Fi QR & Credentials", "Upload your restaurant Wi-Fi QR code, SSID & password.")
+    WIFI_QR("wifi_qr", "Wi-Fi QR & Credentials", "Upload your restaurant Wi-Fi QR code, SSID & password."),
+    STAFF_ATTENDANCE("staff_attendance", "Staff Attendance & Salary", "Manage daily staff attendance, cash advances & monthly salary.")
 }
 
 object FeatureGateManager {

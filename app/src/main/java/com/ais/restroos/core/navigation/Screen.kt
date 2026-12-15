@@ -41,4 +41,7 @@ sealed class Screen(val route: String) {
     object WhatsAppMarketing : Screen("marketing/whatsapp")
     object WhatsAppCampaigns : Screen("marketing/whatsapp/campaigns")
     object WifiQr : Screen("more/wifi-qr")
+    object StaffAttendance : Screen("more/staff-attendance")
+    object StaffSalary : Screen("more/staff-salary")
+    object AttendanceReport : Screen("reports/attendance")
 }

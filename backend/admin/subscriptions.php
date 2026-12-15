@@ -10,7 +10,23 @@ try {
 } catch (\Throwable $e) {
     // Column already exists
 }
-$featureCatalog = FeatureFlags::CATALOG;
+$featureCatalog = array_merge(FeatureFlags::CATALOG, [
+    'whatsapp_marketing' => FeatureFlags::CATALOG['whatsapp_marketing'] ?? [
+        'label'       => 'WhatsApp Bulk Marketing',
+        'description' => 'Send approved WhatsApp template campaigns via Meta Cloud API',
+        'basic'       => false,
+    ],
+    'wifi_qr' => FeatureFlags::CATALOG['wifi_qr'] ?? [
+        'label'       => 'Wi-Fi QR & Credentials',
+        'description' => 'Upload restaurant Wi-Fi QR codes & credentials (plan-limited)',
+        'basic'       => false,
+    ],
+    'staff_attendance' => FeatureFlags::CATALOG['staff_attendance'] ?? [
+        'label'       => 'Staff Attendance & Salary',
+        'description' => 'Daily staff attendance, cash advances & monthly salary calculation',
+        'basic'       => false,
+    ],
+]);
 
 $pageTitle = 'SaaS Plans & Subscriptions';
 
@@ -243,7 +259,7 @@ require_once __DIR__ . '/includes/header.php';
                     <td class="px-5 py-3 font-semibold text-indigo-600">₹<?= number_format((float)$p['price'], 2) ?></td>
                     <td class="px-5 py-3"><?= (int)$p['duration_days'] ?> Days</td>
                     <td class="px-5 py-3 text-xs text-slate-600">
-                        <?= (int)$p['max_branches'] ?> Br • <?= (int)$p['max_staff'] ?> Staff • <?= (int)$p['max_devices'] ?> Dev
+                        <?= (int)$p['max_branches'] ?> Br • <?= (int)$p['max_staff'] ?> Staff • <?= (int)$p['max_devices'] ?> Dev • <?= (int)($p['max_wifi_credentials'] ?? 1) ?> WiFi
                     </td>
                     <td class="px-5 py-3">
                         <span class="px-2 py-0.5 rounded-full text-xs font-medium <?= (int)$p['is_active'] === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>">

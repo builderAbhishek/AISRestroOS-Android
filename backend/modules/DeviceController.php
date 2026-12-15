@@ -104,6 +104,7 @@ class DeviceController
                 "CREATE TABLE IF NOT EXISTS receipt_settings (
                     restaurant_id VARCHAR(64) PRIMARY KEY,
                     header_text TEXT NULL,
+                    bill_title VARCHAR(120) NULL DEFAULT 'TAX INVOICE / BILL',
                     footer_text TEXT NULL,
                     qr_image_url TEXT NULL,
                     show_qr TINYINT(1) DEFAULT 1,
@@ -114,6 +115,11 @@ class DeviceController
             );
         } catch (\Throwable $e) {
             // Ignore if already exists
+        }
+        try {
+            Database::execute("ALTER TABLE receipt_settings ADD COLUMN bill_title VARCHAR(120) NULL DEFAULT 'TAX INVOICE / BILL' AFTER header_text");
+        } catch (\Throwable $e) {
+            // Column already exists
         }
     }
 
@@ -126,7 +132,7 @@ class DeviceController
         $restaurantId = $request->getAttribute('restaurant_id');
 
         $row = Database::fetchOne(
-            "SELECT header_text, footer_text, qr_image_url, show_qr, paper_width, font_size
+            "SELECT header_text, bill_title, footer_text, qr_image_url, show_qr, paper_width, font_size
              FROM receipt_settings
              WHERE restaurant_id = :restro
              LIMIT 1",
@@ -141,6 +147,7 @@ class DeviceController
             $defaultHeader = !empty($restro['name']) ? (string)$restro['name'] : 'RESTAURANT';
             $row = [
                 'header_text'  => $defaultHeader,
+                'bill_title'   => 'TAX INVOICE / BILL',
                 'footer_text'  => "Thank you! Visit Again\nPowered by AISRestroOS POS",
                 'qr_image_url' => null,
                 'show_qr'      => true,
@@ -150,6 +157,7 @@ class DeviceController
         } else {
             $row = [
                 'header_text'  => (string)($row['header_text'] ?? ''),
+                'bill_title'   => $row['bill_title'] !== null ? (string)$row['bill_title'] : 'TAX INVOICE / BILL',
                 'footer_text'  => (string)($row['footer_text'] ?? ''),
                 'qr_image_url' => !empty($row['qr_image_url']) ? (string)$row['qr_image_url'] : null,
                 'show_qr'      => (int)($row['show_qr'] ?? 1) === 1,
@@ -172,6 +180,7 @@ class DeviceController
         $input = $request->input();
 
         $headerText = trim((string)($input['header_text'] ?? ''));
+        $billTitle  = isset($input['bill_title']) ? trim((string)$input['bill_title']) : 'TAX INVOICE / BILL';
         $footerText = trim((string)($input['footer_text'] ?? ''));
         $qrUrl      = isset($input['qr_image_url']) && trim((string)$input['qr_image_url']) !== ''
             ? trim((string)$input['qr_image_url'])
@@ -190,12 +199,13 @@ class DeviceController
         if ($existing) {
             Database::execute(
                 "UPDATE receipt_settings
-                 SET header_text = :header, footer_text = :footer, qr_image_url = :qr,
+                 SET header_text = :header, bill_title = :btitle, footer_text = :footer, qr_image_url = :qr,
                      show_qr = :show_qr, paper_width = :width, font_size = :font_size,
                      updated_at = CURRENT_TIMESTAMP
                  WHERE restaurant_id = :restro",
                 [
                     'header'    => $headerText,
+                    'btitle'    => $billTitle,
                     'footer'    => $footerText,
                     'qr'        => $qrUrl,
                     'show_qr'   => $showQr,
@@ -206,11 +216,12 @@ class DeviceController
             );
         } else {
             Database::execute(
-                "INSERT INTO receipt_settings (restaurant_id, header_text, footer_text, qr_image_url, show_qr, paper_width, font_size)
-                 VALUES (:restro, :header, :footer, :qr, :show_qr, :width, :font_size)",
+                "INSERT INTO receipt_settings (restaurant_id, header_text, bill_title, footer_text, qr_image_url, show_qr, paper_width, font_size)
+                 VALUES (:restro, :header, :btitle, :footer, :qr, :show_qr, :width, :font_size)",
                 [
                     'restro'    => $restaurantId,
                     'header'    => $headerText,
+                    'btitle'    => $billTitle,
                     'footer'    => $footerText,
                     'qr'        => $qrUrl,
                     'show_qr'   => $showQr,
@@ -222,6 +233,7 @@ class DeviceController
 
         Response::success([
             'header_text'  => $headerText,
+            'bill_title'   => $billTitle,
             'footer_text'  => $footerText,
             'qr_image_url' => $qrUrl,
             'show_qr'      => $showQr === 1,

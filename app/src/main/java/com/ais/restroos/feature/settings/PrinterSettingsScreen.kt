@@ -94,6 +94,7 @@ fun PrinterSettingsScreen(
     val prefs = remember { PreferencesManager(context) }
 
     var headerText by remember { mutableStateOf("") }
+    var billTitle by remember { mutableStateOf("TAX INVOICE / BILL") }
     var footerText by remember { mutableStateOf("Thank you! Visit Again") }
     var paperWidth by remember { mutableStateOf("58mm") }
     var fontSize by remember { mutableIntStateOf(18) }
@@ -109,12 +110,12 @@ fun PrinterSettingsScreen(
         isLoading = true
         val synced = ReceiptSettingsRepository.loadAndSyncFromServer(context)
         headerText = synced.header_text
+        billTitle = synced.bill_title
         footerText = synced.footer_text
             .split("\n")
             .map { it.trim() }
             .filter { it.isNotBlank() && !it.contains("AISRestroOS", ignoreCase = true) }
             .joinToString("\n")
-            .ifBlank { "Thank you! Visit Again" }
         paperWidth = synced.paper_width.ifBlank { "58mm" }
         fontSize = synced.font_size.coerceIn(14, 24)
         showQr = synced.show_qr
@@ -160,9 +161,10 @@ fun PrinterSettingsScreen(
         )
     }
 
-    val previewBitmap = remember(headerText, footerText, paperWidth, fontSize, showQr, qrBitmap) {
+    val previewBitmap = remember(headerText, billTitle, footerText, paperWidth, fontSize, showQr, qrBitmap) {
         val currentDto = ReceiptSettingsDto(
             header_text = headerText,
+            bill_title = billTitle,
             footer_text = footerText,
             qr_image_url = qrImageUrl,
             show_qr = showQr,
@@ -419,6 +421,22 @@ fun PrinterSettingsScreen(
                         )
 
                         OutlinedTextField(
+                            value = billTitle,
+                            onValueChange = { billTitle = it },
+                            label = { Text("Bill / Tax Invoice Line (Leave blank to hide)") },
+                            placeholder = { Text("e.g. TAX INVOICE / BILL or CASH MEMO") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                unfocusedBorderColor = LightBorder,
+                                focusedBorderColor = RoyalBlue,
+                                unfocusedContainerColor = Color(0xFFF8FAFC),
+                                focusedContainerColor = SurfaceWhite
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
                             value = footerText,
                             onValueChange = { footerText = it },
                             label = { Text("Bill Footer (Greeting / Notes)") },
@@ -578,6 +596,7 @@ fun PrinterSettingsScreen(
                         scope.launch {
                             val currentDto = ReceiptSettingsDto(
                                 header_text = headerText,
+                                bill_title = billTitle,
                                 footer_text = footerText,
                                 qr_image_url = qrImageUrl,
                                 show_qr = showQr,
@@ -616,6 +635,7 @@ fun PrinterSettingsScreen(
                         scope.launch {
                             val dto = ReceiptSettingsDto(
                                 header_text = headerText.trim(),
+                                bill_title = billTitle.trim(),
                                 footer_text = footerText.trim(),
                                 qr_image_url = qrImageUrl,
                                 show_qr = showQr,

@@ -325,6 +325,11 @@ fun MainAppNavigation(
                                 navController.navigate(Screen.UdhaarKhata.route)
                             }
                         },
+                        onNavigateToAttendance = {
+                            runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.STAFF_ATTENDANCE) {
+                                navController.navigate(Screen.StaffAttendance.route)
+                            }
+                        },
                         onNavigateToInsights = {
                             runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.INSIGHTS) {
                                 navController.navigate(Screen.Insights.route)
@@ -357,6 +362,24 @@ fun MainAppNavigation(
 
             composable(Screen.WifiQr.route) {
                 com.ais.restroos.feature.settings.WifiManagementScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.StaffAttendance.route) {
+                com.ais.restroos.feature.settings.StaffAttendanceScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.StaffSalary.route) {
+                com.ais.restroos.feature.settings.StaffSalaryScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.AttendanceReport.route) {
+                com.ais.restroos.feature.reports.AttendanceReportScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }
@@ -421,6 +444,16 @@ fun MainAppNavigation(
                     onNavigateToWhatsAppCampaigns = {
                         runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.WHATSAPP_MARKETING) {
                             navController.navigate(Screen.WhatsAppCampaigns.route)
+                        }
+                    },
+                    onNavigateToAttendanceReport = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.STAFF_ATTENDANCE) {
+                            navController.navigate(Screen.AttendanceReport.route)
+                        }
+                    },
+                    onNavigateToSalaryReport = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.STAFF_ATTENDANCE) {
+                            navController.navigate(Screen.StaffSalary.route)
                         }
                     },
                     onNavigateToInsights = {
@@ -621,6 +654,11 @@ fun MainAppNavigation(
                     },
                     onNavigateToStaffDirectory = {
                         navController.navigate(Screen.StaffDirectory.route)
+                    },
+                    onNavigateToStaffAttendance = {
+                        runIfFeatureEnabled(com.ais.restroos.core.subscription.AppFeature.STAFF_ATTENDANCE) {
+                            navController.navigate(Screen.StaffSalary.route)
+                        }
                     },
                     onNavigateToPrinterSettings = {
                         navController.navigate(Screen.PrinterSetup.route)

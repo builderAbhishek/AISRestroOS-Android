@@ -88,6 +88,11 @@ class FeatureFlags
             'description' => 'Upload restaurant Wi-Fi QR codes & credentials (plan-limited)',
             'basic'       => false,
         ],
+        'staff_attendance' => [
+            'label'       => 'Staff Attendance & Salary',
+            'description' => 'Daily staff attendance, cash advances & monthly salary calculation',
+            'basic'       => false,
+        ],
     ];
 
     /**

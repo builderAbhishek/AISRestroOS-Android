@@ -62,6 +62,8 @@ fun ReportsScreen(
     onNavigateToExpenseReport: () -> Unit = {},
     onNavigateToBulkStock: () -> Unit = {},
     onNavigateToWhatsAppCampaigns: () -> Unit = {},
+    onNavigateToAttendanceReport: () -> Unit = {},
+    onNavigateToSalaryReport: () -> Unit = {},
     onNavigateToInsights: () -> Unit = {},
     onBackClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -264,6 +266,30 @@ fun ReportsScreen(
                     accentColor = WhatsAppGreen,
                     bgTint = WhatsAppCardBg,
                     onClick = onNavigateToWhatsAppCampaigns,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ReportGridCard(
+                    title = "Attendance Report",
+                    subtitle = "Monthly P, HD, A & Leave",
+                    icon = Icons.Default.ReceiptLong,
+                    accentColor = RoyalBlue,
+                    bgTint = Color(0xFFEFF6FF),
+                    onClick = onNavigateToAttendanceReport,
+                    modifier = Modifier.weight(1f)
+                )
+                ReportGridCard(
+                    title = "Salary & Advances",
+                    subtitle = "Monthly payroll & deductions",
+                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                    accentColor = StatusGreen,
+                    bgTint = Color(0xFFF0FDF4),
+                    onClick = onNavigateToSalaryReport,
                     modifier = Modifier.weight(1f)
                 )
             }

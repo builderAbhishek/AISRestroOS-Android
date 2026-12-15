@@ -85,6 +85,7 @@ fun MoreScreen(
     onNavigateToCustomers: () -> Unit = {},
     onNavigateToStaff: () -> Unit = {},
     onNavigateToStaffDirectory: () -> Unit = {},
+    onNavigateToStaffAttendance: () -> Unit = {},
     onNavigateToPrinterSettings: () -> Unit = {},
     onNavigateToReceiptSettings: () -> Unit = {},
     onNavigateToDigitalQrMenu: () -> Unit = {},
@@ -399,6 +400,12 @@ fun MoreScreen(
                         icon = Icons.Outlined.Group,
                         title = "Manage Staff",
                         onClick = onNavigateToStaffDirectory
+                    )
+                    HorizontalDivider(color = LightBorder, thickness = 0.7.dp, modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsRowItem(
+                        icon = Icons.Outlined.Group,
+                        title = "Staff Salary & Advances",
+                        onClick = onNavigateToStaffAttendance
                     )
                 }
             }

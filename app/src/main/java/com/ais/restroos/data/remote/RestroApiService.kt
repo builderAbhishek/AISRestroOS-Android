@@ -1,6 +1,11 @@
 package com.ais.restroos.data.remote
 
 import com.ais.restroos.data.remote.dtos.ApiResponseWrapper
+import com.ais.restroos.data.remote.dtos.SaveAdvanceRequest
+import com.ais.restroos.data.remote.dtos.SaveAttendanceRequest
+import com.ais.restroos.data.remote.dtos.StaffAdvanceDto
+import com.ais.restroos.data.remote.dtos.StaffAttendanceItemDto
+import com.ais.restroos.data.remote.dtos.StaffSalarySummaryDto
 import com.ais.restroos.data.remote.dtos.ProcessBatchResponseDto
 import com.ais.restroos.data.remote.dtos.SaveWhatsAppConfigRequest
 import com.ais.restroos.data.remote.dtos.SendWhatsAppOfferRequest
@@ -362,4 +367,35 @@ interface RestroApiService {
     suspend fun deleteWifiCredential(
         @Path("id") id: String
     ): Response<ApiResponseWrapper<Any?>>
+
+    // --- STAFF ATTENDANCE, ADVANCES & MONTHLY SALARY ---
+    @GET("staff-attendance")
+    suspend fun getStaffAttendance(
+        @Query("date") date: String
+    ): Response<ApiResponseWrapper<List<StaffAttendanceItemDto>>>
+
+    @POST("staff-attendance")
+    suspend fun saveStaffAttendance(
+        @Body request: SaveAttendanceRequest
+    ): Response<ApiResponseWrapper<Any?>>
+
+    @GET("staff-advances")
+    suspend fun getStaffAdvances(
+        @Query("month") month: String
+    ): Response<ApiResponseWrapper<List<StaffAdvanceDto>>>
+
+    @POST("staff-advances")
+    suspend fun saveStaffAdvance(
+        @Body request: SaveAdvanceRequest
+    ): Response<ApiResponseWrapper<StaffAdvanceDto>>
+
+    @DELETE("staff-advances/{id}")
+    suspend fun deleteStaffAdvance(
+        @Path("id") id: String
+    ): Response<ApiResponseWrapper<Any?>>
+
+    @GET("staff-salary")
+    suspend fun getStaffSalaryReport(
+        @Query("month") month: String
+    ): Response<ApiResponseWrapper<List<StaffSalarySummaryDto>>>
 }

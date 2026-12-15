@@ -417,4 +417,403 @@ class StaffController
             Response::error('Failed to remove staff member: ' . $e->getMessage(), 500);
         }
     }
+
+    private function ensureAttendanceTables(): void
+    {
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+
+        try {
+            Database::execute(
+                "CREATE TABLE IF NOT EXISTS staff_attendance (
+                    id VARCHAR(64) PRIMARY KEY,
+                    restaurant_id VARCHAR(64) NOT NULL,
+                    staff_id VARCHAR(64) NOT NULL,
+                    attendance_date DATE NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'PRESENT',
+                    note VARCHAR(255) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY uniq_staff_att_day (restaurant_id, staff_id, attendance_date),
+                    INDEX idx_staff_att_restro_date (restaurant_id, attendance_date)
+                )"
+            );
+            Database::execute(
+                "CREATE TABLE IF NOT EXISTS staff_salary_advances (
+                    id VARCHAR(64) PRIMARY KEY,
+                    restaurant_id VARCHAR(64) NOT NULL,
+                    staff_id VARCHAR(64) NOT NULL,
+                    staff_name VARCHAR(150) NOT NULL,
+                    entry_date DATE NOT NULL,
+                    amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                    entry_type VARCHAR(20) NOT NULL DEFAULT 'ADVANCE',
+                    note VARCHAR(255) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_staff_adv_restro_date (restaurant_id, entry_date)
+                )"
+            );
+        } catch (\Throwable $e) {
+            error_log('[StaffController::ensureAttendanceTables] ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * GET /staff-attendance?date=YYYY-MM-DD
+     */
+    public function getAttendance(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'staff_attendance');
+        $this->ensureAttendanceTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $date = trim((string)($request->query('date') ?? date('Y-m-d')));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            $date = date('Y-m-d');
+        }
+
+        $staffRows = Database::fetchAll(
+            "SELECT id, name, designation, monthly_salary
+             FROM restaurant_staff_records
+             WHERE restaurant_id = :restro AND COALESCE(is_active, 1) = 1
+             ORDER BY name ASC",
+            ['restro' => $restaurantId]
+        );
+
+        $attRows = Database::fetchAll(
+            "SELECT staff_id, status, COALESCE(note, '') AS note
+             FROM staff_attendance
+             WHERE restaurant_id = :restro AND attendance_date = :dt",
+            ['restro' => $restaurantId, 'dt' => $date]
+        );
+        $attMap = [];
+        foreach ($attRows as $ar) {
+            $attMap[(string)$ar['staff_id']] = [
+                'status' => strtoupper((string)$ar['status']),
+                'note'   => (string)$ar['note'],
+            ];
+        }
+
+        $data = array_map(function ($s) use ($attMap, $date) {
+            $sid = (string)$s['id'];
+            $att = $attMap[$sid] ?? null;
+            return [
+                'staff_id'        => $sid,
+                'staff_name'      => (string)$s['name'],
+                'designation'     => (string)$s['designation'],
+                'monthly_salary'  => (float)$s['monthly_salary'],
+                'attendance_date' => $date,
+                'status'          => $att ? $att['status'] : 'UNMARKED',
+                'note'            => $att ? $att['note'] : '',
+            ];
+        }, $staffRows);
+
+        Response::success($data, 'Daily attendance retrieved');
+    }
+
+    /**
+     * POST /staff-attendance
+     * Supports single { staff_id, attendance_date, status, note } or bulk { attendance_date, records: [...] }
+     */
+    public function saveAttendance(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'staff_attendance');
+        $this->ensureAttendanceTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $input = $request->input();
+
+        $defaultDate = trim((string)($input['attendance_date'] ?? date('Y-m-d')));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $defaultDate)) {
+            $defaultDate = date('Y-m-d');
+        }
+
+        $records = [];
+        if (!empty($input['records']) && is_array($input['records'])) {
+            $records = $input['records'];
+        } elseif (!empty($input['staff_id'])) {
+            $records = [$input];
+        }
+
+        if (empty($records)) {
+            Response::error('No attendance records provided', 422);
+            return;
+        }
+
+        $validStatuses = ['PRESENT', 'HALF_DAY', 'ABSENT', 'LEAVE'];
+        $saved = 0;
+
+        foreach ($records as $rec) {
+            $staffId = trim((string)($rec['staff_id'] ?? ''));
+            $status  = strtoupper(trim((string)($rec['status'] ?? 'PRESENT')));
+            $date    = trim((string)($rec['attendance_date'] ?? $defaultDate));
+            $note    = trim((string)($rec['note'] ?? ''));
+
+            if ($staffId === '' || !in_array($status, $validStatuses, true)) {
+                continue;
+            }
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                $date = $defaultDate;
+            }
+
+            $existing = Database::fetchOne(
+                "SELECT id FROM staff_attendance WHERE restaurant_id = :restro AND staff_id = :sid AND attendance_date = :dt LIMIT 1",
+                ['restro' => $restaurantId, 'sid' => $staffId, 'dt' => $date]
+            );
+
+            if ($existing) {
+                Database::execute(
+                    "UPDATE staff_attendance SET status = :st, note = :note, updated_at = CURRENT_TIMESTAMP WHERE id = :id",
+                    ['st' => $status, 'note' => $note !== '' ? $note : null, 'id' => $existing['id']]
+                );
+            } else {
+                Database::execute(
+                    "INSERT INTO staff_attendance (id, restaurant_id, staff_id, attendance_date, status, note)
+                     VALUES (:id, :restro, :sid, :dt, :st, :note)",
+                    [
+                        'id'     => 'ATT-' . strtoupper(substr(UUID::v4(), 0, 8)),
+                        'restro' => $restaurantId,
+                        'sid'    => $staffId,
+                        'dt'     => $date,
+                        'st'     => $status,
+                        'note'   => $note !== '' ? $note : null,
+                    ]
+                );
+            }
+            $saved++;
+        }
+
+        Response::success(['saved_count' => $saved, 'date' => $defaultDate], 'Attendance saved successfully');
+    }
+
+    /**
+     * GET /staff-advances?month=YYYY-MM&staff_id=...
+     */
+    public function listAdvances(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'staff_attendance');
+        $this->ensureAttendanceTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $month   = trim((string)($request->query('month') ?? date('Y-m')));
+        $staffId = trim((string)($request->query('staff_id') ?? ''));
+
+        $sql = "SELECT id, staff_id, staff_name, entry_date, amount, entry_type, COALESCE(note, '') AS note, created_at
+                FROM staff_salary_advances
+                WHERE restaurant_id = :restro";
+        $params = ['restro' => $restaurantId];
+
+        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $sql .= " AND entry_date LIKE :m";
+            $params['m'] = $month . '%';
+        }
+        if ($staffId !== '') {
+            $sql .= " AND staff_id = :sid";
+            $params['sid'] = $staffId;
+        }
+        $sql .= " ORDER BY entry_date DESC, created_at DESC LIMIT 200";
+
+        $rows = Database::fetchAll($sql, $params);
+        $data = array_map(function ($r) {
+            return [
+                'id'         => (string)$r['id'],
+                'staff_id'   => (string)$r['staff_id'],
+                'staff_name' => (string)$r['staff_name'],
+                'entry_date' => (string)$r['entry_date'],
+                'amount'     => (float)$r['amount'],
+                'entry_type' => (string)$r['entry_type'],
+                'note'       => (string)$r['note'],
+            ];
+        }, $rows);
+
+        Response::success($data, 'Staff advances retrieved');
+    }
+
+    /**
+     * POST /staff-advances
+     */
+    public function storeAdvance(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'staff_attendance');
+        $this->ensureAttendanceTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $input = $request->input();
+
+        $staffId   = trim((string)($input['staff_id'] ?? ''));
+        $amount    = (float)($input['amount'] ?? 0);
+        $entryDate = trim((string)($input['entry_date'] ?? date('Y-m-d')));
+        $entryType = strtoupper(trim((string)($input['entry_type'] ?? 'ADVANCE')));
+        $note      = trim((string)($input['note'] ?? ''));
+
+        if ($staffId === '' || $amount <= 0) {
+            Response::error('Valid staff_id and amount > 0 are required', 422);
+            return;
+        }
+        if (!in_array($entryType, ['ADVANCE', 'DEDUCTION'], true)) {
+            $entryType = 'ADVANCE';
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $entryDate)) {
+            $entryDate = date('Y-m-d');
+        }
+
+        $staff = Database::fetchOne(
+            "SELECT id, name FROM restaurant_staff_records WHERE id = :id AND restaurant_id = :restro LIMIT 1",
+            ['id' => $staffId, 'restro' => $restaurantId]
+        );
+        if (!$staff) {
+            Response::error('Staff member not found', 404);
+            return;
+        }
+
+        // 15-second duplicate guard
+        $recentDup = Database::fetchOne(
+            "SELECT id, staff_id, staff_name, entry_date, amount, entry_type, COALESCE(note, '') AS note
+             FROM staff_salary_advances
+             WHERE restaurant_id = :restro AND staff_id = :sid AND ABS(amount - :amt) < 0.01
+               AND entry_date = :dt AND created_at >= DATE_SUB(NOW(), INTERVAL 15 SECOND)
+             ORDER BY created_at DESC LIMIT 1",
+            ['restro' => $restaurantId, 'sid' => $staffId, 'amt' => $amount, 'dt' => $entryDate]
+        );
+        if ($recentDup) {
+            Response::success($recentDup, 'Advance already recorded');
+            return;
+        }
+
+        $id = 'ADV-' . strtoupper(substr(UUID::v4(), 0, 8));
+        Database::execute(
+            "INSERT INTO staff_salary_advances (id, restaurant_id, staff_id, staff_name, entry_date, amount, entry_type, note)
+             VALUES (:id, :restro, :sid, :sname, :dt, :amt, :etype, :note)",
+            [
+                'id'     => $id,
+                'restro' => $restaurantId,
+                'sid'    => $staffId,
+                'sname'  => (string)$staff['name'],
+                'dt'     => $entryDate,
+                'amt'    => $amount,
+                'etype'  => $entryType,
+                'note'   => $note !== '' ? $note : null,
+            ]
+        );
+
+        Response::success([
+            'id'         => $id,
+            'staff_id'   => $staffId,
+            'staff_name' => (string)$staff['name'],
+            'entry_date' => $entryDate,
+            'amount'     => $amount,
+            'entry_type' => $entryType,
+            'note'       => $note,
+        ], 'Advance / deduction recorded', 201);
+    }
+
+    /**
+     * DELETE /staff-advances/{id}
+     */
+    public function deleteAdvance(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'staff_attendance');
+        $this->ensureAttendanceTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $id = trim((string)($request->param('id') ?: $request->query('id') ?: ''));
+
+        if ($id === '') {
+            Response::error('Advance ID is required', 400);
+            return;
+        }
+
+        Database::execute(
+            "DELETE FROM staff_salary_advances WHERE id = :id AND restaurant_id = :restro",
+            ['id' => $id, 'restro' => $restaurantId]
+        );
+
+        Response::success(['deleted' => true], 'Advance entry deleted');
+    }
+
+    /**
+     * GET /staff-salary?month=YYYY-MM
+     * Calculates monthly earned salary from attendance minus advances/deductions.
+     */
+    public function monthlySalaryReport(Request $request): void
+    {
+        FeatureFlags::requireFeature($request, 'staff_attendance');
+        $this->ensureAttendanceTables();
+        $restaurantId = $request->getAttribute('restaurant_id');
+        $month = trim((string)($request->query('month') ?? date('Y-m')));
+        if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $month = date('Y-m');
+        }
+
+        [$yr, $mo] = explode('-', $month);
+        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, (int)$mo, (int)$yr);
+        $monthPrefix = $month . '%';
+
+        $staffRows = Database::fetchAll(
+            "SELECT id, name, designation, monthly_salary
+             FROM restaurant_staff_records
+             WHERE restaurant_id = :restro AND COALESCE(is_active, 1) = 1
+             ORDER BY name ASC",
+            ['restro' => $restaurantId]
+        );
+
+        $attRows = Database::fetchAll(
+            "SELECT staff_id,
+                    SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END) AS present_days,
+                    SUM(CASE WHEN status = 'HALF_DAY' THEN 1 ELSE 0 END) AS half_days,
+                    SUM(CASE WHEN status = 'ABSENT' THEN 1 ELSE 0 END) AS absent_days,
+                    SUM(CASE WHEN status = 'LEAVE' THEN 1 ELSE 0 END) AS leave_days
+             FROM staff_attendance
+             WHERE restaurant_id = :restro AND attendance_date LIKE :m
+             GROUP BY staff_id",
+            ['restro' => $restaurantId, 'm' => $monthPrefix]
+        );
+        $attByStaff = [];
+        foreach ($attRows as $ar) {
+            $attByStaff[(string)$ar['staff_id']] = $ar;
+        }
+
+        $advRows = Database::fetchAll(
+            "SELECT staff_id, COALESCE(SUM(amount), 0) AS total_advances
+             FROM staff_salary_advances
+             WHERE restaurant_id = :restro AND entry_date LIKE :m
+             GROUP BY staff_id",
+            ['restro' => $restaurantId, 'm' => $monthPrefix]
+        );
+        $advByStaff = [];
+        foreach ($advRows as $ad) {
+            $advByStaff[(string)$ad['staff_id']] = (float)$ad['total_advances'];
+        }
+
+        $result = [];
+        foreach ($staffRows as $s) {
+            $sid = (string)$s['id'];
+            $baseSalary = (float)$s['monthly_salary'];
+            $att = $attByStaff[$sid] ?? null;
+
+            $presentDays = $att ? (int)$att['present_days'] : 0;
+            $halfDays    = $att ? (int)$att['half_days'] : 0;
+            $absentDays  = $att ? (int)$att['absent_days'] : 0;
+            $leaveDays   = $att ? (int)$att['leave_days'] : 0;
+
+            $perDay = $daysInMonth > 0 ? ($baseSalary / $daysInMonth) : 0.0;
+            $payableDays = $presentDays + (0.5 * $halfDays) + $leaveDays;
+            $earnedSalary = round($payableDays * $perDay, 2);
+            $totalAdvances = round($advByStaff[$sid] ?? 0.0, 2);
+            $netPayable = round(max(0.0, $earnedSalary - $totalAdvances), 2);
+
+            $result[] = [
+                'staff_id'       => $sid,
+                'staff_name'     => (string)$s['name'],
+                'designation'    => (string)$s['designation'],
+                'month'          => $month,
+                'days_in_month'  => $daysInMonth,
+                'monthly_salary' => $baseSalary,
+                'present_days'   => $presentDays,
+                'half_days'      => $halfDays,
+                'absent_days'    => $absentDays,
+                'leave_days'     => $leaveDays,
+                'earned_salary'  => $earnedSalary,
+                'total_advances' => $totalAdvances,
+                'net_payable'    => $netPayable,
+            ];
+        }
+
+        Response::success($result, 'Monthly salary report calculated');
+    }
 }

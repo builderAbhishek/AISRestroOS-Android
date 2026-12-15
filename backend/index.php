@@ -218,9 +218,15 @@ $router->post('/restaurant/profile',  [RestaurantController::class,   'updatePro
 $router->get('/staff',                [StaffController::class,        'index'],         $authTenantMiddlewares);
 $router->post('/staff',               [StaffController::class,        'store'],         $authTenantMiddlewares);
 $router->delete('/staff/{id}',        [StaffController::class,        'destroy'],       $authTenantMiddlewares);
-$router->get('/staff-directory',      [StaffController::class,        'listDirectory'],       $authTenantMiddlewares);
-$router->post('/staff-directory',     [StaffController::class,        'saveDirectoryMember'], $authTenantMiddlewares);
-$router->delete('/staff-directory/{id}', [StaffController::class,     'deleteDirectoryMember'], $authTenantMiddlewares);
+$router->get('/staff-directory',        [StaffController::class,        'listDirectory'],       $authTenantMiddlewares);
+$router->post('/staff-directory',       [StaffController::class,        'saveDirectoryMember'], $authTenantMiddlewares);
+$router->delete('/staff-directory/{id}',[StaffController::class,        'deleteDirectoryMember'], $authTenantMiddlewares);
+$router->get('/staff-attendance',       [StaffController::class,        'getAttendance'],         $authTenantMiddlewares);
+$router->post('/staff-attendance',      [StaffController::class,        'saveAttendance'],        $authTenantMiddlewares);
+$router->get('/staff-advances',         [StaffController::class,        'listAdvances'],          $authTenantMiddlewares);
+$router->post('/staff-advances',        [StaffController::class,        'storeAdvance'],          $authTenantMiddlewares);
+$router->delete('/staff-advances/{id}', [StaffController::class,        'deleteAdvance'],         $authTenantMiddlewares);
+$router->get('/staff-salary',           [StaffController::class,        'monthlySalaryReport'],   $authTenantMiddlewares);
 
 // --- 15. OFFLINE REALTIME SYNC ENGINE ---
 $router->post('/sync/push', [SyncController::class, 'push'], $authTenantMiddlewares);

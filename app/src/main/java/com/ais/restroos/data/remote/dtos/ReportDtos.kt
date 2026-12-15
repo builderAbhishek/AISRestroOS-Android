@@ -195,6 +195,7 @@ data class SubscriptionPlanDto(
 
 data class ReceiptSettingsDto(
     val header_text: String = "",
+    val bill_title: String = "TAX INVOICE / BILL",
     val footer_text: String = "",
     val qr_image_url: String? = null,
     val show_qr: Boolean = true,

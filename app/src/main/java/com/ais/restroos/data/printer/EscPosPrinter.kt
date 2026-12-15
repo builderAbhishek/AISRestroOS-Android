@@ -85,7 +85,14 @@ object EscPosPrinter {
                 builder.addCenteredText(line, sizeOffset = -1.5f, bold = false)
             }
         }
-        builder.addCenteredText("TAX INVOICE / BILL", sizeOffset = -0.5f, bold = false)
+        val billTitleLine = if (settings != null) {
+            settings.bill_title.trim()
+        } else {
+            "TAX INVOICE / BILL"
+        }
+        if (billTitleLine.isNotBlank()) {
+            builder.addCenteredText(billTitleLine, sizeOffset = -0.5f, bold = false)
+        }
         builder.addDivider()
 
         // 2. Invoice / Table / Date
@@ -152,8 +159,8 @@ object EscPosPrinter {
             builder.addDivider()
         }
 
-        // 7. Custom Footer + Fixed Branding
-        val rawFooter = settings?.footer_text?.trim().orEmpty().ifBlank { "Thank you! Visit Again" }
+        // 7. Custom Footer + Fixed Branding (skip blank lines with zero gap)
+        val rawFooter = if (settings != null) settings.footer_text.trim() else "Thank you! Visit Again"
         val footerLines = rawFooter.split("\n")
             .map { it.trim() }
             .filter { it.isNotBlank() && !it.contains("AISRestroOS", ignoreCase = true) }
