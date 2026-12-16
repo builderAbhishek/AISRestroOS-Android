@@ -1,11 +1,18 @@
 # AISRestroOS ProGuard / R8 Rules
 
 # Keep Kotlin Metadata & Coroutines
--keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,*Annotation*
 -keepclassmembers class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
 
-# Keep Gson & Retrofit DTOs / Domain Models so JSON serialization & deserialization never breaks
+# Keep Gson & TypeToken (required for R8 full mode)
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keep class com.google.gson.stream.** { *; }
+-dontwarn sun.misc.**
+
+# Keep Gson & Retrofit DTOs / Domain Models / API Service so JSON serialization & deserialization never breaks
+-keep interface com.ais.restroos.data.remote.RestroApiService { *; }
 -keep class com.ais.restroos.data.remote.dtos.** { *; }
 -keep class com.ais.restroos.domain.model.** { *; }
 -keepclassmembers class * {
