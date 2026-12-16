@@ -29,12 +29,13 @@
     @retrofit2.http.* <methods>;
 }
 
-# Room Database
+# Room Database (including WorkManager's internal WorkDatabase_Impl)
 -keep class androidx.room.** { *; }
 -dontwarn androidx.room.**
 -keep class com.ais.restroos.data.local.entities.** { *; }
 -keep class com.ais.restroos.data.local.dao.** { *; }
--keep class * extends androidx.room.RoomDatabase
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
 
 # Strip debug logs in Release builds
 -assumenosideeffects class android.util.Log {
