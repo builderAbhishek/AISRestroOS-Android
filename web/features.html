@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AISRestroOS — Complete Features List (v1.6)</title>
+  <style>
+    :root {
+      --navy: #0F172A;
+      --navy-light: #1E293B;
+      --blue: #2563EB;
+      --saffron: #EA580C;
+      --green: #16A34A;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 40px 20px 36px;
+      text-align: center;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(234, 88, 12, 0.2);
+      color: #FB923C;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+    header h1 {
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    header p {
+      color: #94A3B8;
+      font-size: 14.5px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .controls {
+      max-width: 1120px;
+      margin: -22px auto 20px;
+      padding: 0 16px;
+    }
+    .search-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .search-bar input {
+      flex: 1 1 260px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      outline: none;
+      color: var(--text);
+    }
+    .search-bar input:focus {
+      border-color: var(--blue);
+    }
+    .stats {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: #EFF6FF;
+      padding: 8px 14px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    main {
+      max-width: 1120px;
+      margin: 0 auto 56px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .category-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #F1F5F9;
+    }
+    .cat-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .cat-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--saffron);
+      background: rgba(234, 88, 12, 0.12);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .feature-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid #F1F5F9;
+    }
+    .feature-item strong {
+      display: block;
+      font-size: 14px;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+    .feature-item span {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .hidden { display: none !important; }
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: #64748B;
+      padding: 12px 16px 36px;
+    }
+    footer a { color: var(--blue); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="badge">AISRestroOS v1.6 • Complete Feature Suite</div>
+    <h1>All-in-One Restaurant POS &amp; Operations</h1>
+    <p>Every feature included in AISRestroOS for fast billing, thermal printing, inventory, staff attendance &amp; salary, Udhaar Khata, and WhatsApp marketing.</p>
+  </header>
+
+  <div class="controls">
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Search any feature (e.g. KOT, Hindi, Attendance, Udhaar, WiFi QR, WhatsApp)..." />
+      <div class="stats" id="featureCountBadge">Loading features...</div>
+    </div>
+  </div>
+
+  <main id="featuresGrid">
+    <!-- 1. POS Billing & Orders -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">1. POS Billing &amp; Orders</div>
+        <span class="cat-count">10 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Dine-In &amp; Takeaway POS</strong>
+          <span>Fast order creation with table number selection or instant takeaway mode.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Menu Search, Categories &amp; Preferences</strong>
+          <span>Quick category filtering, dish search, and default tax / order type preferences.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Cart Management &amp; Order-Scoped Discounts</strong>
+          <span>Adjust item quantities, apply flat or percentage discounts cleanly per order (auto-reset on cancel/new order).</span>
+        </li>
+        <li class="feature-item">
+          <strong>Multiple Payment Modes</strong>
+          <span>Accept Cash, UPI, Card, or split/credit payments during checkout.</span>
+        </li>
+        <li class="feature-item">
+          <strong>On-Hold Orders &amp; Running Tables</strong>
+          <span>Hold active table orders, resume anytime, and add new items to running tables.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Edit Held &amp; Closed Orders</strong>
+          <span>Modify items or payment details on held/closed bills with instant sync.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Closed Orders &amp; All Orders History</strong>
+          <span>Browse completed bills, reprint customer receipts, or inspect full order history.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Bill Receipt Preview Screen</strong>
+          <span>Clean digital Bill No. receipt summary with instant print and share options.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Offline-First Local SQLite Queue</strong>
+          <span>Continue taking orders offline; orders automatically sync to cloud when internet returns.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Real-Time Background Sync</strong>
+          <span>Periodic WorkManager &amp; foreground sync keeps multi-device restaurant data up to date.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 2. Thermal Printing & Receipt Customization -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">2. Thermal Printing &amp; Receipts</div>
+        <span class="cat-count">9 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Bluetooth ESC/POS Thermal Printing</strong>
+          <span>Supports both 58mm and 80mm Bluetooth thermal receipt &amp; KOT printers.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Auto-Connect Saved Printer</strong>
+          <span>Automatically reconnects to your paired printer on app launch with live status badge on Home.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Hindi, Nepali &amp; ₹ Raster Printing</strong>
+          <span>High-contrast raster bitmap printing ensures crisp Hindi, Nepali, English, and ₹ symbols.</span>
+        </li>
+        <li class="feature-item">
+          <strong>KOT &amp; Add-On KOT Printing</strong>
+          <span>Print dedicated Kitchen Order Tickets for new orders and incremental add-on items.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Customizable Bill Title Line</strong>
+          <span>Edit the Tax Invoice / Bill Title line (e.g., CASH MEMO, TAX INVOICE) or leave blank to hide with zero gap.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Custom Receipt Header &amp; Footer</strong>
+          <span>Add restaurant address, GSTIN, phone, or thank-you notes synced across devices.</span>
+        </li>
+        <li class="feature-item">
+          <strong>UPI Payment QR Code on Bill</strong>
+          <span>Upload your restaurant UPI QR image and toggle printing it directly at the bottom of bills.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Font Size, Copies &amp; Auto-Cut Controls</strong>
+          <span>Customize receipt font size, number of print copies, and auto-cut / auto-print on bill settle.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Live Receipt Preview &amp; Test Print</strong>
+          <span>Preview your exact thermal receipt layout and run a one-tap Test Print before going live.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 3. Menu & Digital QR -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">3. Menu &amp; Digital QR Menu</div>
+        <span class="cat-count">5 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Menu Item Management</strong>
+          <span>Add, edit, activate/deactivate, or delete dishes with category organization.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Single Price &amp; Multi-Variants</strong>
+          <span>Configure dishes with a single price or multiple portions (Half/Full, Small/Medium/Large).</span>
+        </li>
+        <li class="feature-item">
+          <strong>Image &amp; Compact Grid View Modes</strong>
+          <span>Switch between rich dish-photo view and fast compact POS grid view.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Live Digital QR Menu</strong>
+          <span>Generate a scannable online QR menu synced with your latest dishes and prices.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Print &amp; Share Table QR Codes</strong>
+          <span>Download, print, or share your restaurant QR menu directly for tables and counters.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 4. Daily Hisaab & Inventory -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">4. Daily Hisaab &amp; Inventory</div>
+        <span class="cat-count">5 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Daily Hisaab &amp; Expense Logger</strong>
+          <span>Log daily Vegetables, Groceries, Gas, Fuel, and Staff expenses with smart category suggestions.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Net Cash Balance Summary</strong>
+          <span>Automatically calculates daily sales minus expenses to show net cash in hand.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Expense Reports &amp; Soft-Delete</strong>
+          <span>Filter historical expenses by date/category and delete wrong entries cleanly.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Store Stock Summary</strong>
+          <span>Monitor current store stock quantities and inventory movements.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Bulk Stock &amp; Issue Register</strong>
+          <span>Record bulk stock purchases/issues with backend-synced delete support.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 5. Reports & Business Insights -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">5. Reports &amp; Business Insights</div>
+        <span class="cat-count">7 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Live Dashboard Business Overview</strong>
+          <span>Today's sales, today's order count, and yesterday comparison right on the Home screen.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Business Insights Analytics</strong>
+          <span>Peak order hours, dine-in vs takeaway channel breakdown, top items, and profit trends.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Item-Wise Sales Reports</strong>
+          <span>Track quantity sold and revenue generated per dish over custom date ranges.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Order Reports with Search &amp; Soft-Delete</strong>
+          <span>Search bills by Bill No., table, dish, or customer; reprint or soft-delete wrong orders.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Expense Report Screen</strong>
+          <span>Dedicated breakdown of operating costs and vendor/purchase entries.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Staff Attendance Report</strong>
+          <span>View date-wise / monthly Present, Absent, Half-Day, and Leave attendance logs.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Salary &amp; Advance Report</strong>
+          <span>Track monthly net payable salary after deducting cash advances and absences.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 6. Customer CRM, Udhaar Khata & Wi-Fi QR -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">6. Udhaar Khata, CRM &amp; Wi-Fi QR</div>
+        <span class="cat-count">4 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Udhaar Khata (Credit Ledger)</strong>
+          <span>Track customer dues, partial/full settlements, and delete settled or mistaken records.</span>
+        </li>
+        <li class="feature-item">
+          <strong>WhatsApp Payment Reminders</strong>
+          <span>Send one-tap Udhaar balance reminders to customers directly via WhatsApp.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Regular Customers Directory</strong>
+          <span>Save, search, and delete regular customer profiles (name, phone, notes) for fast billing &amp; promos.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Wi-Fi QR Code &amp; Credentials Manager</strong>
+          <span>Upload restaurant Wi-Fi QR image (optional) and save multiple SSID/password pairs (plan-limited, with delete support).</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 7. WhatsApp Marketing -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">7. WhatsApp Bulk Marketing</div>
+        <span class="cat-count">4 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Direct Meta WhatsApp Cloud API</strong>
+          <span>Connect your Meta Phone Number ID, WABA ID &amp; Access Token securely via popup setup.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Approved Template Loader</strong>
+          <span>Automatically fetches your Meta-approved WhatsApp message templates.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Dynamic Template Variable Input</strong>
+          <span>Fill template parameters (e.g., customer name, offer text) and send bulk offers to customers.</span>
+        </li>
+        <li class="feature-item">
+          <strong>WhatsApp Campaigns History</strong>
+          <span>Dedicated Campaigns screen accessible from Reports and WhatsApp Marketing to review past broadcasts.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 8. Staff, Attendance, Salary & Multi-Branch -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">8. Staff, Attendance, Salary &amp; Admin</div>
+        <span class="cat-count">7 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Daily Staff Attendance Screen</strong>
+          <span>Quickly mark Present, Absent, Half-Day, or Leave for all staff from the Home shortcut.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Staff Salary &amp; Advances Screen</strong>
+          <span>Set monthly/daily base salaries, record mid-month cash advances, and auto-deduct from final payout.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Manage Staff &amp; Role-Based Access</strong>
+          <span>Create cashier/captain accounts and control feature permissions per staff member.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Staff Directory</strong>
+          <span>View and manage all registered restaurant staff profiles in one place.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Multi-Branch Switching</strong>
+          <span>Switch between active restaurant branches directly from the Home header.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Restaurant Profile &amp; Plan Details</strong>
+          <span>View restaurant details, active subscription plan, expiry date, and unlocked modules.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Plan-Based Feature Gating</strong>
+          <span>Subscription-controlled access for WhatsApp Marketing, Wi-Fi QR, Staff Attendance/Salary, and more.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 9. Security, Support & Compliance -->
+    <section class="category-card">
+      <div class="cat-header">
+        <div class="cat-title">9. Security, Support &amp; Compliance</div>
+        <span class="cat-count">5 Features</span>
+      </div>
+      <ul class="feature-list">
+        <li class="feature-item">
+          <strong>Secure Terminal Authentication</strong>
+          <span>Token-based HTTPS sign-in with automatic session expiry handling and splash verification.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Help &amp; POS Support Center</strong>
+          <span>Direct WhatsApp support, Call hotline, Email support, interactive Setup Guide, and FAQs.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Account &amp; Data Deletion Request</strong>
+          <span>Play Store compliant in-app support option to request permanent account/data deletion.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Dedicated Terms &amp; Conditions Screen</strong>
+          <span>Clear software license, subscription, privacy, and update policy accessible under More.</span>
+        </li>
+        <li class="feature-item">
+          <strong>Responsive Phone &amp; Tablet UI</strong>
+          <span>Clean Material 3 Jetpack Compose interface optimized for Android phones and POS tablets.</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 Alag Innovative Solutions &nbsp;•&nbsp;
+    <a href="privacy-policy.html">Privacy Policy</a> &nbsp;•&nbsp;
+    Support: <a href="mailto:support@alaginnosol.in">support@alaginnosol.in</a> / +91 89177 38295
+  </footer>
+
+  <script>
+    const searchInput = document.getElementById('searchInput');
+    const cards = Array.from(document.querySelectorAll('.category-card'));
+    const badge = document.getElementById('featureCountBadge');
+
+    function updateFilter() {
+      const q = searchInput.value.trim().toLowerCase();
+      let visibleItems = 0;
+      let totalItems = 0;
+
+      cards.forEach(card => {
+        const items = Array.from(card.querySelectorAll('.feature-item'));
+        let cardVisible = 0;
+        items.forEach(item => {
+          totalItems++;
+          const text = item.textContent.toLowerCase();
+          const match = !q || text.includes(q);
+          item.classList.toggle('hidden', !match);
+          if (match) {
+            cardVisible++;
+            visibleItems++;
+          }
+        });
+        card.classList.toggle('hidden', cardVisible === 0);
+      });
+
+      badge.textContent = q
+        ? `${visibleItems} of ${totalItems} features`
+        : `${totalItems} Total Features`;
+    }
+
+    searchInput.addEventListener('input', updateFilter);
+    updateFilter();
+  </script>
+</body>
+</html>
