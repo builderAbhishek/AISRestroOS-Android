@@ -679,6 +679,7 @@ fun MainAppNavigation(
                         }
                     },
                     onNavigateToSupport = { navController.navigate(Screen.Support.route) },
+                    onNavigateToTermsAndConditions = { navController.navigate(Screen.TermsAndConditions.route) },
                     onLogoutClick = {
                         authViewModel.logout {
                             authCheckState = "UNAUTHENTICATED"
@@ -730,6 +731,12 @@ fun MainAppNavigation(
 
             composable(Screen.Support.route) {
                 SupportScreen(
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.TermsAndConditions.route) {
+                com.ais.restroos.feature.settings.TermsAndConditionsScreen(
                     onBackClick = { navController.popBackStack() }
                 )
             }

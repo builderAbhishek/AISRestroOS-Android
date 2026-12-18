@@ -44,4 +44,5 @@ sealed class Screen(val route: String) {
     object StaffAttendance : Screen("more/staff-attendance")
     object StaffSalary : Screen("more/staff-salary")
     object AttendanceReport : Screen("reports/attendance")
+    object TermsAndConditions : Screen("more/terms-and-conditions")
 }

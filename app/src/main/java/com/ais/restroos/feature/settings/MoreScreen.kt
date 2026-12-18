@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.PeopleOutline
@@ -91,6 +92,7 @@ fun MoreScreen(
     onNavigateToDigitalQrMenu: () -> Unit = {},
     onNavigateToWifiQr: () -> Unit = {},
     onNavigateToSupport: () -> Unit = {},
+    onNavigateToTermsAndConditions: () -> Unit = {},
     onLogoutClick: (() -> Unit)? = null,
     onBackClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -432,18 +434,26 @@ fun MoreScreen(
                 }
             }
 
-            // Group 4: Support
+            // Group 4: Support & Legal
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                 border = BorderStroke(1.dp, LightBorder)
             ) {
-                SettingsRowItem(
-                    icon = Icons.Default.HelpOutline,
-                    title = "Support",
-                    onClick = onNavigateToSupport
-                )
+                Column {
+                    SettingsRowItem(
+                        icon = Icons.Default.HelpOutline,
+                        title = "Support",
+                        onClick = onNavigateToSupport
+                    )
+                    HorizontalDivider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsRowItem(
+                        icon = Icons.Default.Description,
+                        title = "Terms & Conditions",
+                        onClick = onNavigateToTermsAndConditions
+                    )
+                }
             }
 
             // Group 5: Account (Logout)
