@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — AISRestroOS</title>
+  <style>
+    :root {
+      --navy: #0F172A;
+      --blue: #2563EB;
+      --saffron: #EA580C;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 36px 20px 32px;
+      text-align: center;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(234, 88, 12, 0.2);
+      color: #FB923C;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    header p {
+      color: #94A3B8;
+      font-size: 14px;
+    }
+    main {
+      max-width: 860px;
+      margin: 24px auto 48px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #F1F5F9;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    p, li {
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    p + p { margin-top: 10px; }
+    ul {
+      padding-left: 20px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    strong { color: var(--text); }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .highlight {
+      background: #EFF6FF;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+    }
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: #64748B;
+      padding: 12px 16px 32px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="badge">AISRestroOS • Legal &amp; Privacy</div>
+    <h1>Privacy Policy</h1>
+    <p>Effective Date: December 18, 2026 &nbsp;•&nbsp; App Package: com.ais.restroos</p>
+  </header>
+
+  <main>
+    <section class="card highlight">
+      <p>
+        <strong>AISRestroOS</strong> is developed and operated by <strong>Alag Innovative Solutions</strong>
+        ("we", "our", or "us"). This Privacy Policy explains how we collect, use, store, and protect
+        information when you use the AISRestroOS mobile application and related cloud POS services.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">1</span> Information We Collect</h2>
+      <p>To provide restaurant billing, KOT printing, inventory, and staff management services, we collect:</p>
+      <ul>
+        <li><strong>Account &amp; Profile Information:</strong> Restaurant name, owner/staff name, email address, phone number, branch details, and login credentials.</li>
+        <li><strong>Business &amp; POS Operational Data:</strong> Menu items, orders, bills/invoices, tax settings, daily expenses, Udhaar Khata records, inventory/stock entries, and receipt customization settings (including optional UPI QR / WiFi QR credentials).</li>
+        <li><strong>Staff &amp; Customer Records:</strong> Staff names, roles, daily attendance, salary/advance entries, and regular customer names/phone numbers entered by the restaurant for billing, Udhaar Khata, or authorized WhatsApp campaigns.</li>
+        <li><strong>Device &amp; Connectivity Info:</strong> Network connectivity status and Bluetooth printer pairing metadata (MAC address / printer name) saved locally to reconnect your thermal printer.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span> Android App Permissions</h2>
+      <p>AISRestroOS requests only the permissions required for core POS functionality:</p>
+      <ul>
+        <li><strong>Internet &amp; Network State (INTERNET, ACCESS_NETWORK_STATE):</strong> Used to sync orders, menus, reports, and subscription status with our secure backend servers.</li>
+        <li><strong>Bluetooth &amp; Nearby Devices (BLUETOOTH_SCAN, BLUETOOTH_CONNECT, and legacy BLUETOOTH / LOCATION on Android 11 &amp; below):</strong> Used strictly to discover and connect to 58mm/80mm ESC/POS Bluetooth thermal receipt and KOT printers. We do not track or store your GPS location.</li>
+        <li><strong>Notifications (POST_NOTIFICATIONS):</strong> Used on Android 13+ to display order sync and system alerts.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span> How We Use Your Information</h2>
+      <ul>
+        <li>To authenticate restaurant owners and staff and sync POS operations across devices.</li>
+        <li>To generate bills, KOTs, daily hisaab, item/order reports, and staff attendance/salary summaries.</li>
+        <li>To enforce subscription plan entitlements and provide customer/technical support.</li>
+        <li>To send approved WhatsApp template campaigns via Meta WhatsApp Cloud API when explicitly initiated by an authorized restaurant user.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">4</span> Data Sharing &amp; Security</h2>
+      <p>
+        We <strong>do not sell, rent, or trade</strong> your restaurant or customer data to third parties.
+      </p>
+      <ul>
+        <li>All data between the app and our servers is transmitted over encrypted <strong>HTTPS (TLS)</strong> connections.</li>
+        <li>Data is shared only with essential service providers when you use specific features (for example, Meta WhatsApp Cloud API when sending a WhatsApp marketing campaign using your configured credentials) or when required by applicable law.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">5</span> Data Retention &amp; Account Deletion</h2>
+      <p>
+        Your business data is retained for as long as your restaurant account remains active or as needed to
+        provide POS services and comply with legal/tax record obligations.
+      </p>
+      <p>
+        <strong>How to Request Account &amp; Data Deletion:</strong> Restaurant owners can request permanent
+        deletion of their account and associated data at any time by emailing
+        <a href="mailto:support@alaginnosol.in?subject=Account%20%26%20Data%20Deletion%20Request%20-%20AISRestroOS">support@alaginnosol.in</a>
+        or contacting us at <a href="tel:+918917738295">+91 89177 38295</a> from their registered owner email/phone.
+        Verified deletion requests are processed within <strong>7 business days</strong>.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">6</span> Children's Privacy</h2>
+      <p>
+        AISRestroOS is a business-to-business restaurant management application intended for adults (18+)
+        and authorized business staff. We do not knowingly collect personal information from children.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">7</span> Changes to This Privacy Policy</h2>
+      <p>
+        We may update this Privacy Policy from time to time to reflect app updates, new features, or legal
+        requirements. Any updates will be posted on this page with a revised effective date.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">8</span> Contact &amp; Grievance Officer</h2>
+      <p>If you have questions about this Privacy Policy or your data, please contact:</p>
+      <ul>
+        <li><strong>Developer / Company:</strong> Alag Innovative Solutions</li>
+        <li><strong>Email:</strong> <a href="mailto:support@alaginnosol.in">support@alaginnosol.in</a></li>
+        <li><strong>Phone / WhatsApp:</strong> <a href="tel:+918917738295">+91 89177 38295</a></li>
+        <li><strong>Website:</strong> <a href="https://restro.alaginnosol.in">https://restro.alaginnosol.in</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 Alag Innovative Solutions. All rights reserved.
+  </footer>
+</body>
+</html>
