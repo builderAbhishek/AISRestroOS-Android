@@ -95,8 +95,8 @@ object EscPosPrinter {
         }
         builder.addDivider()
 
-        // 2. Invoice / Table / Date
-        builder.addLeftText("Invoice No: ${order.invoiceNumber}")
+        // 2. Bill No. / Table / Date
+        builder.addLeftText("Bill No.: ${order.invoiceNumber}")
         val tableLabel = if (!order.tableNumber.isNullOrBlank()) "Table No: ${order.tableNumber}" else "Table: Takeaway"
         builder.addLeftText(tableLabel)
         val dateStr = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.US).format(Date(order.completedTimestamp))

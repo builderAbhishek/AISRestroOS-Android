@@ -304,7 +304,7 @@ fun BillReceiptScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "INVOICE NUMBER",
+                                    text = "BILL NO.",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = TextSecondary,
                                         fontSize = 11.sp,
