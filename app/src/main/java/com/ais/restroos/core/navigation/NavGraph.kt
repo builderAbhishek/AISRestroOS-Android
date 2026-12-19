@@ -174,6 +174,10 @@ fun MainAppNavigation(
             when (event) {
                 is AuthEvent.SessionExpired -> {
                     com.ais.restroos.data.repository.OrderRepository.stopRealtimeSync()
+                    com.ais.restroos.data.repository.OrderRepository.resetToSampleData()
+                    com.ais.restroos.data.repository.MenuRepository.clearAllData()
+                    com.ais.restroos.data.printer.EscPosPrinter.activeQrBitmap = null
+                    com.ais.restroos.core.subscription.FeatureGateManager.reset()
                     NotificationManager.showError(event.message)
                     authCheckState = "UNAUTHENTICATED"
                     if (navController.currentDestination?.route != Screen.Auth.route) {
@@ -184,6 +188,9 @@ fun MainAppNavigation(
                 }
                 is AuthEvent.LoggedOut -> {
                     com.ais.restroos.data.repository.OrderRepository.stopRealtimeSync()
+                    com.ais.restroos.data.repository.OrderRepository.resetToSampleData()
+                    com.ais.restroos.data.repository.MenuRepository.clearAllData()
+                    com.ais.restroos.data.printer.EscPosPrinter.activeQrBitmap = null
                     com.ais.restroos.core.subscription.FeatureGateManager.reset()
                     NotificationManager.showInfo("Logged out successfully.")
                     authCheckState = "UNAUTHENTICATED"

@@ -48,15 +48,10 @@ object MenuRepository {
     fun loadFromLocalDatabase() {
         val db = dbHelper ?: return
         val localItems = db.getAllMenuItems()
-        if (localItems.isNotEmpty()) {
-            _menuItems.value = localItems
-        }
+        _menuItems.value = localItems
         val localCats = db.getAllCategories()
         val itemCats = localItems.map { it.category }.filter { it.isNotBlank() }
-        val merged = (localCats + itemCats).distinct()
-        if (merged.isNotEmpty()) {
-            _categories.value = merged
-        }
+        _categories.value = (localCats + itemCats).distinct()
     }
 
     fun addCategory(name: String) {
@@ -238,11 +233,9 @@ object MenuRepository {
         try {
             val response = RetrofitClient.apiService.getCategories()
             if (response.isSuccessful && response.body()?.status == "success") {
-                val cats = response.body()?.data?.map { it.name } ?: emptyList()
-                if (cats.isNotEmpty()) {
-                    _categories.update { current -> (current + cats).distinct() }
-                    dbHelper?.saveCategories(cats)
-                }
+                val cats = response.body()?.data?.map { it.name.trim() }?.filter { it.isNotBlank() }?.distinct() ?: emptyList()
+                _categories.value = cats
+                dbHelper?.saveCategories(cats)
                 Result.success(cats)
             } else {
                 Result.failure(Exception("Failed to load categories"))
@@ -252,7 +245,13 @@ object MenuRepository {
         }
     }
 
-    fun resetToSampleData() {
+    fun clearAllData() {
         _menuItems.value = emptyList()
+        _categories.value = emptyList()
+        dbHelper?.clearMenuAndCategories()
+    }
+
+    fun resetToSampleData() {
+        clearAllData()
     }
 }

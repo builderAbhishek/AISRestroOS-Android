@@ -506,5 +506,8 @@ object OrderRepository {
     fun resetToSampleData() {
         _onHoldOrders.value = emptyList()
         _closedOrders.value = emptyList()
+        _pendingSyncCount.value = 0
+        _tables.value = emptyList()
+        dbHelper?.clearAllUserData()
     }
 }

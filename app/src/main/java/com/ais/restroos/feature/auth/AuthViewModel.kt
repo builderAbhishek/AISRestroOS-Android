@@ -130,6 +130,10 @@ class AuthViewModel(
                     if (response.isSuccessful && response.body()?.status == "success") {
                         val authData = response.body()?.data
                         authData?.token?.let { token ->
+                            OrderRepository.resetToSampleData()
+                            com.ais.restroos.data.repository.MenuRepository.clearAllData()
+                            com.ais.restroos.data.printer.EscPosPrinter.activeQrBitmap = null
+                            com.ais.restroos.core.subscription.FeatureGateManager.reset()
                             prefsManager?.saveAuthSession(
                                 token = token,
                                 userName = authData.user.name,
@@ -166,6 +170,10 @@ class AuthViewModel(
                     if (response.isSuccessful && response.body()?.status == "success") {
                         val authData = response.body()?.data
                         authData?.token?.let { token ->
+                            OrderRepository.resetToSampleData()
+                            com.ais.restroos.data.repository.MenuRepository.clearAllData()
+                            com.ais.restroos.data.printer.EscPosPrinter.activeQrBitmap = null
+                            com.ais.restroos.core.subscription.FeatureGateManager.reset()
                             prefsManager?.saveAuthSession(
                                 token = token,
                                 userName = authData.user.name,
@@ -199,6 +207,9 @@ class AuthViewModel(
             prefsManager?.clearAuthSession()
             RetrofitClient.updateAuthToken(null)
             OrderRepository.resetToSampleData()
+            com.ais.restroos.data.repository.MenuRepository.clearAllData()
+            com.ais.restroos.data.printer.EscPosPrinter.activeQrBitmap = null
+            com.ais.restroos.core.subscription.FeatureGateManager.reset()
             AuthEventManager.notifyLoggedOut()
             _uiState.update { AuthUiState() }
             onLoggedOut()

@@ -269,6 +269,33 @@ class LocalDatabaseHelper private constructor(private val context: Context) : SQ
         prefs.edit().remove("last_kot_seq").remove("last_inv_seq").apply()
     }
 
+    fun clearMenuAndCategories() {
+        try {
+            val db = writableDatabase
+            db.delete(TABLE_MENU_ITEMS, null, null)
+            db.delete(TABLE_CATEGORIES, null, null)
+        } catch (_: Exception) {}
+    }
+
+    fun clearAllUserData() {
+        try {
+            val db = writableDatabase
+            db.beginTransaction()
+            try {
+                db.delete(TABLE_ORDERS, null, null)
+                db.delete(TABLE_MENU_ITEMS, null, null)
+                db.delete(TABLE_CUSTOMERS, null, null)
+                db.delete(TABLE_CATEGORIES, null, null)
+                db.delete(TABLE_TABLES, null, null)
+                db.delete(TABLE_DAILY_PURCHASES, null, null)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        } catch (_: Exception) {}
+        prefs.edit().remove("last_kot_seq").remove("last_inv_seq").apply()
+    }
+
     fun saveHeldOrder(order: HeldOrder, syncStatus: String = "PENDING") {
         // Disabled: KOT and held orders are not stored in local DB
     }
@@ -349,6 +376,9 @@ class LocalDatabaseHelper private constructor(private val context: Context) : SQ
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (syncStatus == "SYNCED") {
+                db.delete(TABLE_MENU_ITEMS, null, null)
+            }
             for (item in items) {
                 val variantsJson = if (item.variants.isNotEmpty()) gson.toJson(item.variants) else null
                 val values = ContentValues().apply {
@@ -475,6 +505,7 @@ class LocalDatabaseHelper private constructor(private val context: Context) : SQ
         val db = writableDatabase
         db.beginTransaction()
         try {
+            db.delete(TABLE_CATEGORIES, null, null)
             names.forEachIndexed { index, name ->
                 val values = ContentValues().apply {
                     put("id", "CAT-" + Math.abs(name.hashCode()).toString())

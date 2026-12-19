@@ -269,6 +269,16 @@ class PreferencesManager(private val context: Context) {
             prefs.remove(KEY_RESTAURANT_NAME)
             prefs.remove(KEY_RESTAURANT_ID)
             prefs.remove(KEY_SELECTED_BRANCH_ID)
+            prefs.remove(KEY_SUB_LAST_CHECK_DATE)
+            prefs.remove(KEY_SUB_IS_EXPIRED)
+            prefs.remove(KEY_SUB_PLAN_NAME)
+            prefs.remove(KEY_SUB_EXPIRES_AT)
+            prefs.remove(KEY_SUB_FEATURE_FLAGS)
+            prefs.remove(KEY_RECEIPT_HEADER)
+            prefs.remove(KEY_RECEIPT_FOOTER)
+            prefs.remove(KEY_RECEIPT_QR_URL)
+            prefs.remove(KEY_RECEIPT_SHOW_QR)
+            prefs.remove(KEY_RECEIPT_FONT_SIZE)
         }
     }
 
