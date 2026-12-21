@@ -630,7 +630,9 @@ fun MainAppNavigation(
             ) { backStackEntry ->
                 val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
                 LaunchedEffect(orderId) {
-                    addOrderViewModel.loadOrderForEditing(orderId)
+                    if (addOrderViewModel.uiState.value.editingOrderId != orderId) {
+                        addOrderViewModel.loadOrderForEditing(orderId)
+                    }
                 }
                 AddOrderScreen(
                     viewModel = addOrderViewModel,
