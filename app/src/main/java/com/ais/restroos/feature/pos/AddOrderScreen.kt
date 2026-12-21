@@ -69,7 +69,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -105,6 +109,16 @@ fun AddOrderScreen(
     val hideSearchKeyboard = {
         focusManager.clearFocus()
         keyboardController?.hide()
+    }
+    val scrollHideKeyboardConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.Drag) {
+                    hideSearchKeyboard()
+                }
+                return Offset.Zero
+            }
+        }
     }
 
     var showTableDialog by remember { mutableStateOf(false) }
@@ -506,7 +520,8 @@ fun AddOrderScreen(
                     columns = GridCells.Adaptive(minSize = 104.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .nestedScroll(scrollHideKeyboardConnection),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 140.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -546,7 +561,8 @@ fun AddOrderScreen(
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .nestedScroll(scrollHideKeyboardConnection),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 140.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -601,6 +617,7 @@ fun AddOrderScreen(
                     FloatingCartOverlay(
                         totalItems = uiState.totalItemCount,
                         subtotal = uiState.grandTotal,
+                        hasAdjustments = uiState.discountAmount > 0.0 || uiState.taxAmount > 0.0 || uiState.serviceChargeAmount > 0.0,
                         customerName = uiState.attachedCustomer?.name ?: uiState.customerName.ifEmpty { null },
                         onViewCartClick = onViewCartClick,
                         onCustomerDetailsClick = { viewModel.openCustomerSheet() }

@@ -37,6 +37,7 @@ import java.text.DecimalFormat
 fun FloatingCartOverlay(
     totalItems: Int,
     subtotal: Double,
+    hasAdjustments: Boolean = false,
     customerName: String?,
     onViewCartClick: () -> Unit,
     onCustomerDetailsClick: () -> Unit,
@@ -81,7 +82,9 @@ fun FloatingCartOverlay(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = "$totalItems Items  $subtotalFormatted" + if (!customerName.isNullOrBlank()) " • $customerName" else "",
+                    text = "$totalItems Items  $subtotalFormatted" +
+                            (if (hasAdjustments) " (Net)" else "") +
+                            if (!customerName.isNullOrBlank()) " • $customerName" else "",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,

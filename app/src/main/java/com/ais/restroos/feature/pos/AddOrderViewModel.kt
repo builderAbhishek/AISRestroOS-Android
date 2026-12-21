@@ -160,11 +160,6 @@ class AddOrderViewModel(
             }
         }
         viewModelScope.launch {
-            orderRepo.closedOrders.collect {
-                filterMenuItems()
-            }
-        }
-        viewModelScope.launch {
             menuRepo.fetchMenuItemsFromBackend()
         }
     }
@@ -185,24 +180,6 @@ class AddOrderViewModel(
 
         val allItems = menuRepo.menuItems.value
 
-        // Build sold-quantity map from closed orders so best-selling items appear first
-        val soldById = mutableMapOf<String, Int>()
-        val soldByName = mutableMapOf<String, Int>()
-        for (order in orderRepo.closedOrders.value) {
-            for (oi in order.items) {
-                val qty = oi.quantity
-                if (qty <= 0) continue
-                val baseId = oi.id.substringBefore("__").trim()
-                if (baseId.isNotBlank()) {
-                    soldById[baseId] = (soldById[baseId] ?: 0) + qty
-                }
-                val baseName = oi.name.substringBefore(" (").trim().lowercase()
-                if (baseName.isNotBlank()) {
-                    soldByName[baseName] = (soldByName[baseName] ?: 0) + qty
-                }
-            }
-        }
-
         val filtered = allItems.filter { item ->
             val matchesCategory = when (category) {
                 "All" -> true
@@ -216,15 +193,7 @@ class AddOrderViewModel(
                     item.category.lowercase().contains(query)
 
             matchesCategory && matchesQuery
-        }.sortedWith(
-            compareByDescending<POSMenuItem> { item ->
-                val byId = soldById[item.id] ?: 0
-                val byName = soldByName[item.name.trim().lowercase()] ?: 0
-                maxOf(byId, byName)
-            }
-                .thenByDescending { it.isFavourite }
-                .thenBy { it.name.lowercase() }
-        )
+        }
 
         _uiState.update { it.copy(menuItems = filtered) }
     }
@@ -464,8 +433,8 @@ class AddOrderViewModel(
                         customerName = heldOrder.customerName.orEmpty(),
                         customerPhone = heldOrder.customerPhone.orEmpty(),
                         attachedCustomer = restoredCust,
-                        discountAmount = 0.0,
-                        serviceChargeAmount = 0.0,
+                        discountAmount = heldOrder.discountAmount,
+                        serviceChargeAmount = heldOrder.serviceCharge,
                         paymentMethod = PaymentMethod.CASH,
                         occupiedTablePrompt = null
                     )
@@ -570,7 +539,11 @@ class AddOrderViewModel(
                 orderId = orderId,
                 kotNumber = kotNum,
                 tableNumber = if (_uiState.value.orderType == OrderType.DINE_IN) _uiState.value.tableNumber.ifBlank { null } else null,
-                totalAmount = _uiState.value.cartSubtotal,
+                totalAmount = _uiState.value.grandTotal,
+                subtotal = _uiState.value.cartSubtotal,
+                discountAmount = _uiState.value.discountAmount,
+                taxAmount = _uiState.value.taxAmount,
+                serviceCharge = _uiState.value.serviceChargeAmount,
                 items = orderItems,
                 status = OrderStatus.ON_HOLD,
                 orderType = _uiState.value.orderType.name,
@@ -640,7 +613,8 @@ class AddOrderViewModel(
         _uiState.update { it.copy(isSubmittingOrder = true) }
         viewModelScope.launch {
             try {
-            val invoiceId = orderRepo.getNextInvoiceNumber()
+            val existingClosed = _uiState.value.editingOrderId?.let { orderRepo.getClosedOrderById(it) }
+            val invoiceId = existingClosed?.invoiceNumber?.takeIf { it.isNotBlank() } ?: orderRepo.getNextInvoiceNumber()
             val orderItems = currentCart.values.map {
                 OrderItem(
                     id = it.menuItem.id,
@@ -659,8 +633,8 @@ class AddOrderViewModel(
             val heldId = _uiState.value.editingOrderId ?: heldOrderMatch?.orderId
 
             val effectiveOrderId = heldId ?: java.util.UUID.randomUUID().toString()
-            // Preserve KOT cut timestamp so pre-midnight KOTs count in the KOT's date
-            val salesTimestamp = heldOrderMatch?.timestamp ?: System.currentTimeMillis()
+            // Preserve KOT/original timestamp so edited or pre-midnight orders keep their date
+            val salesTimestamp = existingClosed?.completedTimestamp ?: heldOrderMatch?.timestamp ?: System.currentTimeMillis()
 
             val closedOrder = ClosedOrder(
                 orderId = effectiveOrderId,

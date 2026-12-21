@@ -60,6 +60,8 @@ import com.ais.restroos.core.theme.RoyalBlue
 import com.ais.restroos.core.theme.StatusGreen
 import com.ais.restroos.core.theme.SurfaceWhite
 import com.ais.restroos.core.theme.TextSecondary
+import com.ais.restroos.core.subscription.AppFeature
+import com.ais.restroos.core.subscription.FeatureGateManager
 import com.ais.restroos.data.printer.BluetoothPrinterService
 import com.ais.restroos.data.printer.EscPosPrinter
 import com.ais.restroos.domain.model.PrinterState
@@ -142,7 +144,9 @@ fun ClosedOrdersScreen(
             order = order,
             onDismiss = { viewModel.dismissPrintDialog() },
             onPrintConfirm = {
-                if (BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
+                if (!FeatureGateManager.isEnabled(AppFeature.BILL_PRINTING)) {
+                    Toast.makeText(context, "Bill printing is not included in your current plan. Please upgrade your plan.", Toast.LENGTH_LONG).show()
+                } else if (BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
                     coroutineScope.launch {
                         val bytes = EscPosPrinter.buildOrderBillReceipt(order)
                         val res = BluetoothPrinterService.printData(bytes)

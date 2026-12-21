@@ -35,7 +35,11 @@ data class HeldOrder(
     val timestamp: Long = System.currentTimeMillis(),
     val orderType: String = "DINE_IN",
     val customerName: String? = null,
-    val customerPhone: String? = null
+    val customerPhone: String? = null,
+    val subtotal: Double = totalAmount,
+    val discountAmount: Double = 0.0,
+    val taxAmount: Double = 0.0,
+    val serviceCharge: Double = 0.0
 )
 
 data class ClosedOrder(

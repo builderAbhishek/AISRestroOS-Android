@@ -96,6 +96,50 @@ fun CartScreen(
     val context = LocalContext.current
 
     var showTableSelectionDialog by remember { mutableStateOf(false) }
+    var occupiedTableConfirm by remember { mutableStateOf<RestaurantTable?>(null) }
+
+    occupiedTableConfirm?.let { occTable ->
+        AlertDialog(
+            onDismissRequest = { occupiedTableConfirm = null },
+            title = {
+                Text(
+                    text = "Table ${occTable.number} Occupied",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = DarkNavy)
+                )
+            },
+            text = {
+                Text(
+                    text = "Table ${occTable.number} already has an active running order. Do you want to settle & merge it into this bill, or pick another table?",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary)
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        occupiedTableConfirm = null
+                        viewModel.completeBillingOrder(shouldPrint = uiState.isAutoPrintBillEnabled) { invNum ->
+                            onOrderCompleted(invNum)
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                ) {
+                    Text("Settle & Merge", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        occupiedTableConfirm = null
+                        showTableSelectionDialog = true
+                    }
+                ) {
+                    Text("Change Table", color = DarkNavy)
+                }
+            },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
 
     androidx.compose.runtime.LaunchedEffect(uiState.toastMessage) {
         uiState.toastMessage?.let { msg ->
@@ -760,8 +804,15 @@ fun CartScreen(
                             viewModel.openCustomerSheet()
                             Toast.makeText(context, "Customer mobile & name required for Udhaar (Khata)", Toast.LENGTH_SHORT).show()
                         } else {
-                            viewModel.completeBillingOrder(shouldPrint = uiState.isAutoPrintBillEnabled) { invNum ->
-                                onOrderCompleted(invNum)
+                            val occTable = if (uiState.orderType == OrderType.DINE_IN && uiState.editingOrderId == null) {
+                                uiState.tables.find { it.number.equals(uiState.tableNumber, ignoreCase = true) && it.isOccupied }
+                            } else null
+                            if (occTable != null) {
+                                occupiedTableConfirm = occTable
+                            } else {
+                                viewModel.completeBillingOrder(shouldPrint = uiState.isAutoPrintBillEnabled) { invNum ->
+                                    onOrderCompleted(invNum)
+                                }
                             }
                         }
                     },

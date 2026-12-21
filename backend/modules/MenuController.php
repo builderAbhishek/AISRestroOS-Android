@@ -48,6 +48,44 @@ class MenuController
             ['restro' => $restaurantId]
         );
 
+        // Sort menu items by top-selling quantity (backend-driven) for this restaurant
+        $soldByName = [];
+        try {
+            $salesRows = Database::fetchAll(
+                "SELECT oi.item_name, SUM(oi.quantity) AS sold_qty
+                 FROM order_items oi
+                 INNER JOIN orders o ON oi.order_uuid = o.uuid
+                 WHERE o.restaurant_id = :restro
+                   AND COALESCE(o.is_deleted, 0) = 0
+                   AND o.status = 'COMPLETED'
+                 GROUP BY oi.item_name",
+                ['restro' => $restaurantId]
+            );
+            foreach ($salesRows as $sr) {
+                $rawName = trim((string)($sr['item_name'] ?? ''));
+                $baseName = strtolower(trim(explode(' (', $rawName)[0]));
+                if ($baseName !== '') {
+                    $soldByName[$baseName] = ($soldByName[$baseName] ?? 0) + (int)($sr['sold_qty'] ?? 0);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback gracefully to favourite/name order if order_items unavailable
+        }
+
+        usort($rows, function ($a, $b) use ($soldByName) {
+            $soldA = $soldByName[strtolower(trim((string)($a['name'] ?? '')))] ?? 0;
+            $soldB = $soldByName[strtolower(trim((string)($b['name'] ?? '')))] ?? 0;
+            if ($soldA !== $soldB) {
+                return $soldB <=> $soldA;
+            }
+            $favA = !empty($a['is_favourite']) ? 1 : 0;
+            $favB = !empty($b['is_favourite']) ? 1 : 0;
+            if ($favA !== $favB) {
+                return $favB <=> $favA;
+            }
+            return strcasecmp((string)($a['name'] ?? ''), (string)($b['name'] ?? ''));
+        });
+
         $data = array_map(function ($row) {
             $variants = [];
             if (!empty($row['variants_json'])) {
