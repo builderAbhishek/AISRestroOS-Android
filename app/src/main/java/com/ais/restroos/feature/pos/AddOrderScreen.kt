@@ -600,7 +600,7 @@ fun AddOrderScreen(
                 ) {
                     FloatingCartOverlay(
                         totalItems = uiState.totalItemCount,
-                        subtotal = uiState.cartSubtotal,
+                        subtotal = uiState.grandTotal,
                         customerName = uiState.attachedCustomer?.name ?: uiState.customerName.ifEmpty { null },
                         onViewCartClick = onViewCartClick,
                         onCustomerDetailsClick = { viewModel.openCustomerSheet() }

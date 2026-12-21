@@ -160,6 +160,11 @@ class AddOrderViewModel(
             }
         }
         viewModelScope.launch {
+            orderRepo.closedOrders.collect {
+                filterMenuItems()
+            }
+        }
+        viewModelScope.launch {
             menuRepo.fetchMenuItemsFromBackend()
         }
     }
@@ -180,6 +185,24 @@ class AddOrderViewModel(
 
         val allItems = menuRepo.menuItems.value
 
+        // Build sold-quantity map from closed orders so best-selling items appear first
+        val soldById = mutableMapOf<String, Int>()
+        val soldByName = mutableMapOf<String, Int>()
+        for (order in orderRepo.closedOrders.value) {
+            for (oi in order.items) {
+                val qty = oi.quantity
+                if (qty <= 0) continue
+                val baseId = oi.id.substringBefore("__").trim()
+                if (baseId.isNotBlank()) {
+                    soldById[baseId] = (soldById[baseId] ?: 0) + qty
+                }
+                val baseName = oi.name.substringBefore(" (").trim().lowercase()
+                if (baseName.isNotBlank()) {
+                    soldByName[baseName] = (soldByName[baseName] ?: 0) + qty
+                }
+            }
+        }
+
         val filtered = allItems.filter { item ->
             val matchesCategory = when (category) {
                 "All" -> true
@@ -193,7 +216,15 @@ class AddOrderViewModel(
                     item.category.lowercase().contains(query)
 
             matchesCategory && matchesQuery
-        }
+        }.sortedWith(
+            compareByDescending<POSMenuItem> { item ->
+                val byId = soldById[item.id] ?: 0
+                val byName = soldByName[item.name.trim().lowercase()] ?: 0
+                maxOf(byId, byName)
+            }
+                .thenByDescending { it.isFavourite }
+                .thenBy { it.name.lowercase() }
+        )
 
         _uiState.update { it.copy(menuItems = filtered) }
     }

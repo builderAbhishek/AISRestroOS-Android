@@ -737,9 +737,8 @@ fun CartScreen(
                             viewModel.openCustomerSheet()
                             Toast.makeText(context, "Customer mobile & name required for Udhaar (Khata)", Toast.LENGTH_SHORT).show()
                         } else {
-                            viewModel.completeBillingOrder(shouldPrint = uiState.isAutoPrintBillEnabled) { invNum ->
-                                onOrderCompleted(invNum)
-                            }
+                            Toast.makeText(context, "Bill details & discount applied!", Toast.LENGTH_SHORT).show()
+                            onBackClick()
                         }
                     },
                     enabled = !uiState.isSubmittingOrder,
