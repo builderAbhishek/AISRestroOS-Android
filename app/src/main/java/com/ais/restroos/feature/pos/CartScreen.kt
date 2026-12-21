@@ -715,7 +715,7 @@ fun CartScreen(
             Spacer(modifier = Modifier.height(10.dp))
         }
 
-        // Fixed Bottom Billing Action (Single SAVE & BILL Button)
+        // Fixed Bottom Billing Actions: [ Save & Back ] | [ Proceed to Bill ]
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -723,11 +723,34 @@ fun CartScreen(
             color = SurfaceWhite,
             shadowElevation = 8.dp
         ) {
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                OutlinedButton(
+                    onClick = {
+                        Toast.makeText(context, "Bill details & discount saved!", Toast.LENGTH_SHORT).show()
+                        onBackClick()
+                    },
+                    enabled = !uiState.isSubmittingOrder,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    border = BorderStroke(1.5.dp, Color(0xFFDDE1EA)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = "Save & Back",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp,
+                            color = DarkNavy
+                        )
+                    )
+                }
+
                 Button(
                     onClick = {
                         if (uiState.orderType == OrderType.DINE_IN && uiState.tableNumber.isBlank()) {
@@ -737,13 +760,14 @@ fun CartScreen(
                             viewModel.openCustomerSheet()
                             Toast.makeText(context, "Customer mobile & name required for Udhaar (Khata)", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Bill details & discount applied!", Toast.LENGTH_SHORT).show()
-                            onBackClick()
+                            viewModel.completeBillingOrder(shouldPrint = uiState.isAutoPrintBillEnabled) { invNum ->
+                                onOrderCompleted(invNum)
+                            }
                         }
                     },
                     enabled = !uiState.isSubmittingOrder,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1.25f)
                         .height(52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue),
                     shape = RoundedCornerShape(12.dp),
@@ -760,7 +784,7 @@ fun CartScreen(
                             text = "SAVING...",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 14.5.sp,
                                 color = Color.White
                             )
                         )
@@ -769,14 +793,14 @@ fun CartScreen(
                             imageVector = Icons.Default.Receipt,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "SAVE & BILL",
+                            text = "Proceed to Bill",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 14.5.sp,
                                 color = Color.White
                             )
                         )
