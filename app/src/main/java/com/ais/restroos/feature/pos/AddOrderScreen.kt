@@ -6,6 +6,7 @@ import com.ais.restroos.core.components.TableSelectionDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -96,6 +100,12 @@ fun AddOrderScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val hideSearchKeyboard = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
 
     var showTableDialog by remember { mutableStateOf(false) }
     var pendingTableAction by remember { mutableStateOf<String?>(null) }
@@ -213,6 +223,9 @@ fun AddOrderScreen(
         modifier = modifier
             .fillMaxSize()
             .background(BackgroundLight)
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { hideSearchKeyboard() })
+            }
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -413,7 +426,10 @@ fun AddOrderScreen(
                         val isSelected = uiState.selectedCategory == category
                         val isFav = category.equals("Favourite", ignoreCase = true)
                         Surface(
-                            onClick = { viewModel.onCategorySelect(category) },
+                            onClick = {
+                                hideSearchKeyboard()
+                                viewModel.onCategorySelect(category)
+                            },
                             shape = RoundedCornerShape(10.dp),
                             color = if (isSelected) RoyalBlue else SurfaceWhite,
                             border = BorderStroke(1.dp, if (isSelected) RoyalBlue else LightBorder)
@@ -508,14 +524,17 @@ fun AddOrderScreen(
                             item = item,
                             quantity = currentQty,
                             onAddToCart = {
+                                hideSearchKeyboard()
                                 if (item.variants.isNotEmpty()) variantPickerItem = item
                                 else viewModel.addToCart(item)
                             },
                             onIncrement = {
+                                hideSearchKeyboard()
                                 if (item.variants.isNotEmpty()) variantPickerItem = item
                                 else viewModel.incrementQuantity(item.id)
                             },
                             onDecrement = {
+                                hideSearchKeyboard()
                                 if (item.variants.isNotEmpty()) variantPickerItem = item
                                 else viewModel.decrementQuantity(item.id)
                             }
@@ -544,14 +563,17 @@ fun AddOrderScreen(
                             item = item,
                             quantity = currentQty,
                             onAddToCart = {
+                                hideSearchKeyboard()
                                 if (item.variants.isNotEmpty()) variantPickerItem = item
                                 else viewModel.addToCart(item)
                             },
                             onIncrement = {
+                                hideSearchKeyboard()
                                 if (item.variants.isNotEmpty()) variantPickerItem = item
                                 else viewModel.incrementQuantity(item.id)
                             },
                             onDecrement = {
+                                hideSearchKeyboard()
                                 if (item.variants.isNotEmpty()) variantPickerItem = item
                                 else viewModel.decrementQuantity(item.id)
                             }
@@ -866,6 +888,10 @@ private fun VariantPickerBottomSheet(
                     }
 
                     Surface(
+                        onClick = {
+                            if (qty == 0) onAddVariant(variant)
+                            else onIncrementVariant(cartKey)
+                        },
                         shape = RoundedCornerShape(12.dp),
                         color = if (qty > 0) RoyalBlue.copy(alpha = 0.06f) else Color(0xFFF8FAFC),
                         border = BorderStroke(1.dp, if (qty > 0) RoyalBlue else com.ais.restroos.core.theme.LightBorder),

@@ -89,10 +89,7 @@ class ClosedOrdersViewModel(
 
     fun requestPrintBill(order: ClosedOrder) {
         _uiState.update {
-            it.copy(
-                orderToPrint = order,
-                userToastMessage = "Printing bill for ${order.invoiceNumber}..."
-            )
+            it.copy(orderToPrint = order)
         }
     }
 

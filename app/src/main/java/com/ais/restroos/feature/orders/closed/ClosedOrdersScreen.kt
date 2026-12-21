@@ -42,6 +42,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +60,9 @@ import com.ais.restroos.core.theme.RoyalBlue
 import com.ais.restroos.core.theme.StatusGreen
 import com.ais.restroos.core.theme.SurfaceWhite
 import com.ais.restroos.core.theme.TextSecondary
+import com.ais.restroos.data.printer.BluetoothPrinterService
+import com.ais.restroos.data.printer.EscPosPrinter
+import com.ais.restroos.domain.model.PrinterState
 import com.ais.restroos.domain.model.ClosedOrder
 import java.text.DecimalFormat
 
@@ -72,6 +77,7 @@ fun ClosedOrdersScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.userToastMessage) {
         uiState.userToastMessage?.let { msg ->
@@ -136,7 +142,19 @@ fun ClosedOrdersScreen(
             order = order,
             onDismiss = { viewModel.dismissPrintDialog() },
             onPrintConfirm = {
-                Toast.makeText(context, "Bill sent to thermal printer for ${order.invoiceNumber}", Toast.LENGTH_LONG).show()
+                if (BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
+                    coroutineScope.launch {
+                        val bytes = EscPosPrinter.buildOrderBillReceipt(order)
+                        val res = BluetoothPrinterService.printData(bytes)
+                        if (res.isSuccess) {
+                            Toast.makeText(context, "Bill ${order.invoiceNumber} printed successfully!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Print failed: ${res.exceptionOrNull()?.message}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else {
+                    Toast.makeText(context, "Printer not connected. Please connect from More > Printer Settings.", Toast.LENGTH_SHORT).show()
+                }
                 viewModel.dismissPrintDialog()
             }
         )
