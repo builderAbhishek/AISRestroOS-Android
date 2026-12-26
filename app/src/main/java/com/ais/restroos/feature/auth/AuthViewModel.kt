@@ -73,7 +73,11 @@ class AuthViewModel(
             }
 
             RetrofitClient.updateAuthToken(token)
+            // Immediately allow entry with local token so app reopen never blocks or flashes Login
+            _uiState.update { it.copy(isAuthenticated = true) }
+            onResult(true)
 
+            // Silently sync user/restaurant metadata in the background
             try {
                 val response = apiService.getMe()
                 if (response.isSuccessful && response.body()?.status == "success") {
@@ -89,26 +93,14 @@ class AuthViewModel(
                             role = authData.role
                         )
                     }
-                    _uiState.update { it.copy(isAuthenticated = true) }
-                    onResult(true)
-                } else {
-                    val code = response.code()
-                    if (code == 401) {
-                        prefsManager?.clearAuthSession()
-                        RetrofitClient.updateAuthToken(null)
-                        _uiState.update { it.copy(isAuthenticated = false) }
-                        onResult(false)
-                    } else {
-                        // Preserve offline/local POS terminal access on 403/5xx
-                        _uiState.update { it.copy(isAuthenticated = true) }
-                        onResult(true)
-                    }
+                } else if (response.code() == 401) {
+                    // Token explicitly rejected by /auth/me; RetrofitClient notifies SessionExpired
+                    prefsManager?.clearAuthSession()
+                    RetrofitClient.updateAuthToken(null)
+                    _uiState.update { it.copy(isAuthenticated = false) }
                 }
-            } catch (e: Exception) {
-                // If offline / network error but token was already locally verified,
-                // allow offline access to preserve offline functionality
-                _uiState.update { it.copy(isAuthenticated = true) }
-                onResult(true)
+            } catch (_: Exception) {
+                // Keep offline/local POS terminal access on network errors
             }
         }
     }

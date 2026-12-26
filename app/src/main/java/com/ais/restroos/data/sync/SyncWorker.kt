@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.ais.restroos.core.network.NetworkMonitor
+import com.ais.restroos.data.local.PreferencesManager
+import com.ais.restroos.data.remote.RetrofitClient
 import com.ais.restroos.data.repository.MenuRepository
 import com.ais.restroos.data.repository.OrderRepository
 
@@ -13,6 +15,14 @@ class SyncWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        RetrofitClient.init(appContext)
+        val token = PreferencesManager(appContext).getAuthToken()
+            ?: PreferencesManager.getCachedToken(appContext)
+        if (token.isNullOrBlank()) {
+            return Result.success()
+        }
+        RetrofitClient.updateAuthToken(token)
+
         if (!NetworkMonitor.checkConnectivityNow(appContext)) {
             SyncManager.updateSyncState(SyncState.Error("Offline"))
             return Result.retry()

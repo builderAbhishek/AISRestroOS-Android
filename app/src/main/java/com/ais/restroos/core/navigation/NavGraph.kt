@@ -120,7 +120,8 @@ fun MainAppNavigation(
     addOrderViewModel.prefsManager = preferencesManager
     dashboardViewModel.prefsManager = preferencesManager
 
-    var authCheckState by remember { mutableStateOf("CHECKING") }
+    val hasCachedToken = remember { !PreferencesManager.getCachedToken(context).isNullOrBlank() }
+    var authCheckState by remember { mutableStateOf(if (hasCachedToken) "AUTHENTICATED" else "CHECKING") }
     val scope = rememberCoroutineScope()
 
     fun checkDailySubscription(force: Boolean = false) {
@@ -173,6 +174,9 @@ fun MainAppNavigation(
         AuthEventManager.events.collect { event ->
             when (event) {
                 is AuthEvent.SessionExpired -> {
+                    scope.launch {
+                        preferencesManager.clearAuthSession()
+                    }
                     com.ais.restroos.data.repository.OrderRepository.stopRealtimeSync()
                     com.ais.restroos.data.repository.OrderRepository.resetToSampleData()
                     com.ais.restroos.data.repository.MenuRepository.clearAllData()
@@ -303,7 +307,8 @@ fun MainAppNavigation(
                 }
 
             composable(Screen.Home.route) {
-                if (authCheckState != "AUTHENTICATED") {
+                val stillHasToken = !PreferencesManager.getCachedToken(context).isNullOrBlank()
+                if (authCheckState != "AUTHENTICATED" && !stillHasToken) {
                     LaunchedEffect(Unit) {
                         navController.navigate(Screen.Auth.route) {
                             popUpTo(0) { inclusive = true }

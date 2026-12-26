@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         // 1. Immediately hydrate cached token synchronously to prevent 401 on startup
+        com.ais.restroos.data.remote.RetrofitClient.init(applicationContext)
         val cachedToken = com.ais.restroos.data.local.PreferencesManager.getCachedToken(applicationContext)
         if (!cachedToken.isNullOrBlank()) {
             com.ais.restroos.data.remote.RetrofitClient.updateAuthToken(cachedToken)
