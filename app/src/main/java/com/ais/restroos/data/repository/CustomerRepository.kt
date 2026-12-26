@@ -22,7 +22,53 @@ object CustomerRepository {
     val customers: StateFlow<List<Customer>> = _customers.asStateFlow()
 
     fun findCustomerByMobile(mobileNumber: String): Customer? {
-        return _customers.value.find { it.mobileNumber == mobileNumber }
+        val cleanTarget = mobileNumber.filter { it.isDigit() }
+        val last10Target = cleanTarget.takeLast(10)
+        return _customers.value.find { existing ->
+            existing.mobileNumber == mobileNumber ||
+                (last10Target.length == 10 && existing.mobileNumber.filter { it.isDigit() }.takeLast(10) == last10Target)
+        }
+    }
+
+    fun updateCustomerDetails(
+        customerId: String,
+        name: String,
+        mobileNumber: String,
+        isRegular: Boolean
+    ): Customer {
+        val existing = _customers.value.find { it.id == customerId } ?: findCustomerByMobile(mobileNumber)
+        val customer = existing?.copy(
+            name = name,
+            mobileNumber = mobileNumber,
+            isRegular = isRegular
+        ) ?: Customer(
+            id = customerId.ifBlank { "CUST-${UUID.randomUUID().toString().take(6).uppercase()}" },
+            name = name,
+            mobileNumber = mobileNumber,
+            isRegular = isRegular
+        )
+
+        _customers.update { list ->
+            val index = list.indexOfFirst { it.id == customer.id }
+            if (index >= 0) {
+                list.toMutableList().apply { set(index, customer) }
+            } else {
+                list + customer
+            }
+        }
+        repoScope.launch {
+            try {
+                RetrofitClient.apiService.saveCustomer(
+                    CustomerSyncDto(
+                        id = customer.id,
+                        name = customer.name,
+                        mobile_number = customer.mobileNumber,
+                        is_regular = customer.isRegular
+                    )
+                )
+            } catch (_: Exception) {}
+        }
+        return customer
     }
 
     fun saveOrUpdateCustomer(name: String, mobileNumber: String, isRegular: Boolean): Customer {

@@ -90,7 +90,7 @@ object FeatureGateManager {
             val keys = obj.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
-                map[k] = obj.optBoolean(k, true)
+                map[k] = obj.optBoolean(k, false)
             }
             if (map.isNotEmpty()) {
                 _featureFlags.value = map
@@ -110,8 +110,8 @@ object FeatureGateManager {
 
     fun isEnabled(feature: AppFeature): Boolean {
         val current = _featureFlags.value
-        if (current.isEmpty()) return true
-        return current[feature.key] ?: true
+        if (current.isEmpty()) return false
+        return current[feature.key] ?: false
     }
 
     fun reset() {

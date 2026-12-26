@@ -300,7 +300,6 @@ fun ClosedOrdersScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(BackgroundLight)
-                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Button(

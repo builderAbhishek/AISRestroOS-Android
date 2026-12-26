@@ -80,9 +80,25 @@ object OrderRepository {
         refreshTableOccupancy()
     }
 
+    private val naturalTableComparator = Comparator<RestaurantTable> { a, b ->
+        val (pA, nA) = splitTableKey(a.number)
+        val (pB, nB) = splitTableKey(b.number)
+        val prefixCmp = pA.compareTo(pB, ignoreCase = true)
+        if (prefixCmp != 0) prefixCmp else nA.compareTo(nB)
+    }
+
+    private fun splitTableKey(raw: String): Pair<String, Int> {
+        val s = raw.trim()
+        val numStart = s.indexOfFirst { it.isDigit() }
+        if (numStart < 0) return s to Int.MAX_VALUE
+        val prefix = s.substring(0, numStart).trim()
+        val numStr = s.substring(numStart).takeWhile { it.isDigit() }
+        return prefix to (numStr.toIntOrNull() ?: Int.MAX_VALUE)
+    }
+
     fun loadTablesFromLocalDatabase() {
         val db = dbHelper ?: return
-        val localTables = db.getAllTables()
+        val localTables = db.getAllTables().sortedWith(naturalTableComparator)
         _tables.value = localTables
         refreshTableOccupancy()
     }
@@ -110,7 +126,7 @@ object OrderRepository {
                     activeItemCount = null
                 )
             }
-        }
+        }.sortedWith(naturalTableComparator)
         _tables.value = updated
     }
 
@@ -148,7 +164,7 @@ object OrderRepository {
                         number = dto.number,
                         isOccupied = dto.isOccupied
                     )
-                }
+                }.sortedWith(naturalTableComparator)
                 _tables.value = tableList
                 dbHelper?.saveTables(tableList)
                 refreshTableOccupancy()

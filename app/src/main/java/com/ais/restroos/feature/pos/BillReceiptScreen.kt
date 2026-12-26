@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -81,6 +81,7 @@ fun BillReceiptScreen(
     val context = LocalContext.current
     val prefsManager = remember { PreferencesManager(context) }
     val restroName by prefsManager.restaurantName.collectAsState(initial = "Siddharth Family Resturent")
+    var showShareDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
 
     // Find the order from viewModel last completed or repository / local database
     val lastCompleted by viewModel?.lastCompletedOrder?.collectAsState() ?: remember { androidx.compose.runtime.mutableStateOf(null) }
@@ -659,11 +660,18 @@ fun BillReceiptScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // 3. Fixed Bottom Actions: [ Close ] and [ Print Bill ]
+        // 3. Fixed Bottom Actions: [ Close ], [ Share ], and [ Print Bill ]
+        if (showShareDialog && order != null) {
+            com.ais.restroos.core.ui.components.DigitalBillShareDialog(
+                order = order,
+                restaurantName = restroName,
+                onDismiss = { showShareDialog = false }
+            )
+        }
+
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+                .fillMaxWidth(),
             color = SurfaceWhite,
             shadowElevation = 8.dp
         ) {
@@ -671,13 +679,13 @@ fun BillReceiptScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Button 1: Close (Returns to POS / Home)
                 OutlinedButton(
                     onClick = onCloseClick,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.95f)
                         .height(52.dp),
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.5.dp, Color(0xFF6B7280))
@@ -686,15 +694,42 @@ fun BillReceiptScreen(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close",
                         tint = Color(0xFF374151),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Close",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             color = Color(0xFF374151)
+                        )
+                    )
+                }
+
+                // Button 2: Share Digital Bill
+                OutlinedButton(
+                    onClick = { showShareDialog = true },
+                    enabled = order != null,
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.5.dp, RoyalBlue)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = "Share Bill",
+                        tint = RoyalBlue,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Share",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = RoyalBlue
                         )
                     )
                 }

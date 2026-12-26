@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TableRestaurant
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
@@ -1035,9 +1036,21 @@ private fun OrderDetailModalDialog(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 // Action Buttons
+                var showShareDialog by remember { mutableStateOf(false) }
+                if (showShareDialog) {
+                    val shareCtx = LocalContext.current
+                    val prefs = remember { com.ais.restroos.data.local.PreferencesManager(shareCtx) }
+                    val restroName by prefs.restaurantName.collectAsState(initial = "Restaurant")
+                    com.ais.restroos.core.ui.components.DigitalBillShareDialog(
+                        order = order,
+                        restaurantName = restroName,
+                        onDismiss = { showShareDialog = false }
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
                         onClick = {
@@ -1046,7 +1059,7 @@ private fun OrderDetailModalDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(1.1f)
                             .height(48.dp)
                     ) {
                         Icon(
@@ -1060,7 +1073,30 @@ private fun OrderDetailModalDialog(
                             text = "Print Bill",
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            fontSize = 14.sp
+                            fontSize = 13.5.sp
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = { showShareDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.5.dp, RoyalBlue),
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .height(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = null,
+                            tint = RoyalBlue,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Share",
+                            fontWeight = FontWeight.Bold,
+                            color = RoyalBlue,
+                            fontSize = 13.5.sp
                         )
                     }
 
@@ -1073,7 +1109,7 @@ private fun OrderDetailModalDialog(
                             text = "Close",
                             color = TextSecondary,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp
+                            fontSize = 13.5.sp
                         )
                     }
                 }

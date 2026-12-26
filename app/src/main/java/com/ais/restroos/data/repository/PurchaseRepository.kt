@@ -103,40 +103,29 @@ object PurchaseRepository {
         )
 
         val localHelper = LocalDatabaseHelper.getInstance(context)
-        localHelper.savePurchase(item, restaurantId)
-
-        // Update local state immediately
-        val updated = (listOf(item) + _purchases.value).distinctBy { it.id }
-        _purchases.value = updated
-
-        // Preserve live sales in optimistic summary calculation
-        val currentSales = _summary.value.total_sales
-        val currentOrders = _summary.value.order_count
-        val localSum = localHelper.getLocalDailySummary(restaurantId, request.purchase_date)
-        val salesToUse = if (currentSales > 0) currentSales else localSum.total_sales
-        val ordersToUse = if (currentOrders > 0) currentOrders else localSum.order_count
-        _summary.value = localSum.copy(
-            total_sales = salesToUse,
-            order_count = ordersToUse,
-            net_profit = salesToUse - localSum.total_outflow
-        )
-
-        // Sync with backend and fetch official summary
-        try {
+        // Online-only persistence: require active backend confirmation
+        return@withContext try {
+            if (!com.ais.restroos.core.network.NetworkMonitor.isOnline.value) {
+                return@withContext false
+            }
             val api = RetrofitClient.apiService
             val resp = api.createPurchase(request.copy(id = id))
             if (resp.isSuccessful && resp.body()?.status == "success") {
-                resp.body()?.data?.let { savedRemote ->
-                    localHelper.savePurchase(savedRemote, restaurantId)
-                }
-            }
-            val summaryResp = api.getDailySummary(date = request.purchase_date)
-            if (summaryResp.isSuccessful && summaryResp.body()?.status == "success") {
-                summaryResp.body()?.data?.let { _summary.value = it }
-            }
-        } catch (_: Exception) {}
+                val savedRemote = resp.body()?.data ?: item
+                localHelper.savePurchase(savedRemote, restaurantId)
+                _purchases.value = (listOf(savedRemote) + _purchases.value).distinctBy { it.id }
 
-        true
+                val summaryResp = api.getDailySummary(date = request.purchase_date)
+                if (summaryResp.isSuccessful && summaryResp.body()?.status == "success") {
+                    summaryResp.body()?.data?.let { _summary.value = it }
+                }
+                true
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     suspend fun deletePurchase(
@@ -146,31 +135,25 @@ object PurchaseRepository {
         purchaseDate: String
     ): Boolean = withContext(Dispatchers.IO) {
         val localHelper = LocalDatabaseHelper.getInstance(context)
-        localHelper.deleteLocalPurchase(purchaseId, restaurantId)
-
-        _purchases.value = _purchases.value.filterNot { it.id == purchaseId }
-
-        // Preserve live sales in optimistic summary calculation
-        val currentSales = _summary.value.total_sales
-        val currentOrders = _summary.value.order_count
-        val localSum = localHelper.getLocalDailySummary(restaurantId, purchaseDate)
-        val salesToUse = if (currentSales > 0) currentSales else localSum.total_sales
-        val ordersToUse = if (currentOrders > 0) currentOrders else localSum.order_count
-        _summary.value = localSum.copy(
-            total_sales = salesToUse,
-            order_count = ordersToUse,
-            net_profit = salesToUse - localSum.total_outflow
-        )
-
-        try {
-            val api = RetrofitClient.apiService
-            api.deletePurchase(purchaseId)
-            val summaryResp = api.getDailySummary(date = purchaseDate)
-            if (summaryResp.isSuccessful && summaryResp.body()?.status == "success") {
-                summaryResp.body()?.data?.let { _summary.value = it }
+        return@withContext try {
+            if (!com.ais.restroos.core.network.NetworkMonitor.isOnline.value) {
+                return@withContext false
             }
-        } catch (_: Exception) {}
-
-        true
+            val api = RetrofitClient.apiService
+            val resp = api.deletePurchase(purchaseId)
+            if (resp.isSuccessful) {
+                localHelper.deleteLocalPurchase(purchaseId, restaurantId)
+                _purchases.value = _purchases.value.filterNot { it.id == purchaseId }
+                val summaryResp = api.getDailySummary(date = purchaseDate)
+                if (summaryResp.isSuccessful && summaryResp.body()?.status == "success") {
+                    summaryResp.body()?.data?.let { _summary.value = it }
+                }
+                true
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 }

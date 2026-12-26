@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
 
         // Initialize Online Network Monitor, Repositories and WorkManager Sync
         com.ais.restroos.core.network.NetworkMonitor.initialize(applicationContext)
+        com.ais.restroos.data.printer.BluetoothPrinterService.initialize(applicationContext)
         com.ais.restroos.data.repository.OrderRepository.initialize(applicationContext)
         com.ais.restroos.data.repository.MenuRepository.initialize(applicationContext)
         com.ais.restroos.data.sync.SyncManager.schedulePeriodicSync(applicationContext)

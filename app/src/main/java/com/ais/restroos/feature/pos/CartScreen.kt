@@ -764,8 +764,7 @@ fun CartScreen(
         // Fixed Bottom Billing Actions: [ Save & Back ] | [ Proceed to Bill ]
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+                .fillMaxWidth(),
             color = SurfaceWhite,
             shadowElevation = 8.dp
         ) {

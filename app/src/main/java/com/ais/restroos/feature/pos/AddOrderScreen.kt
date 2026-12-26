@@ -607,7 +607,6 @@ fun AddOrderScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(SurfaceWhite)
-                .navigationBarsPadding()
         ) {
             // Floating Cart Preview
             if (uiState.totalItemCount > 0) {

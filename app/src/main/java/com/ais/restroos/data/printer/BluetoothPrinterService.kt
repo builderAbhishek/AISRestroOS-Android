@@ -3,6 +3,7 @@ package com.ais.restroos.data.printer
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import com.ais.restroos.domain.model.PrinterState
@@ -11,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.OutputStream
 import java.util.UUID
@@ -27,9 +30,14 @@ object BluetoothPrinterService {
     // Standard Bluetooth Classic SPP UUID
     private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
-    private val bluetoothAdapter: BluetoothAdapter? by lazy {
-        BluetoothAdapter.getDefaultAdapter()
+    private var appContext: Context? = null
+
+    fun initialize(context: Context) {
+        appContext = context.applicationContext
     }
+
+    private val bluetoothAdapter: BluetoothAdapter?
+        get() = (appContext?.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
 
     private var activeSocket: BluetoothSocket? = null
     private var outputStream: OutputStream? = null
@@ -39,6 +47,11 @@ object BluetoothPrinterService {
 
     private val _connectedDeviceName = MutableStateFlow<String?>(null)
     val connectedDeviceName: StateFlow<String?> = _connectedDeviceName.asStateFlow()
+
+    private val _connectedDeviceAddress = MutableStateFlow<String?>(null)
+    val connectedDeviceAddress: StateFlow<String?> = _connectedDeviceAddress.asStateFlow()
+
+    private val printMutex = Mutex()
 
     fun isBluetoothAvailable(): Boolean {
         return bluetoothAdapter != null && bluetoothAdapter?.isEnabled == true
@@ -50,12 +63,14 @@ object BluetoothPrinterService {
         if (!adapter.isEnabled) return emptyList()
 
         return try {
+            val activeAddr = _connectedDeviceAddress.value
+            val isOnline = _printerState.value == PrinterState.ONLINE && activeSocket?.isConnected == true
             adapter.bondedDevices.map { device ->
                 PrinterDeviceInfo(
                     name = device.name ?: "Unknown Printer",
                     macAddress = device.address,
                     isPaired = true,
-                    isConnected = device.address == _connectedDeviceName.value
+                    isConnected = isOnline && !activeAddr.isNullOrBlank() && device.address.equals(activeAddr, ignoreCase = true)
                 )
             }
         } catch (e: Exception) {
@@ -86,6 +101,7 @@ object BluetoothPrinterService {
 
                 _printerState.value = PrinterState.ONLINE
                 _connectedDeviceName.value = name
+                _connectedDeviceAddress.value = macAddress
 
                 Result.success(Unit)
             } catch (e: Exception) {
@@ -153,29 +169,31 @@ object BluetoothPrinterService {
     }
 
     suspend fun printData(bytes: ByteArray): Result<Unit> {
-        return withContext(Dispatchers.IO) {
-            try {
-                val stream = outputStream
-                if (stream == null || activeSocket?.isConnected != true) {
-                    _printerState.value = PrinterState.OFFLINE
-                    return@withContext Result.failure(Exception("Printer is disconnected"))
-                }
-
-                val chunkSize = 1024
-                var offset = 0
-                while (offset < bytes.size) {
-                    val count = minOf(chunkSize, bytes.size - offset)
-                    stream.write(bytes, offset, count)
-                    stream.flush()
-                    offset += count
-                    if (offset < bytes.size) {
-                        Thread.sleep(15)
+        return printMutex.withLock {
+            withContext(Dispatchers.IO) {
+                try {
+                    val stream = outputStream
+                    if (stream == null || activeSocket?.isConnected != true) {
+                        _printerState.value = PrinterState.OFFLINE
+                        return@withContext Result.failure(Exception("Printer is disconnected"))
                     }
+
+                    val chunkSize = 1024
+                    var offset = 0
+                    while (offset < bytes.size) {
+                        val count = minOf(chunkSize, bytes.size - offset)
+                        stream.write(bytes, offset, count)
+                        stream.flush()
+                        offset += count
+                        if (offset < bytes.size) {
+                            Thread.sleep(15)
+                        }
+                    }
+                    Result.success(Unit)
+                } catch (e: Exception) {
+                    _printerState.value = PrinterState.ERROR
+                    Result.failure(Exception("Print write error: ${e.message}"))
                 }
-                Result.success(Unit)
-            } catch (e: Exception) {
-                _printerState.value = PrinterState.ERROR
-                Result.failure(Exception("Print write error: ${e.message}"))
             }
         }
     }
@@ -187,6 +205,8 @@ object BluetoothPrinterService {
         } catch (_: Exception) { }
         outputStream = null
         activeSocket = null
+        _connectedDeviceName.value = null
+        _connectedDeviceAddress.value = null
         _printerState.value = PrinterState.OFFLINE
         _connectedDeviceName.value = null
     }

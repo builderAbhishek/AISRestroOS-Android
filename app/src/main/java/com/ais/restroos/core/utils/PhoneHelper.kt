@@ -34,4 +34,14 @@ object PhoneHelper {
         val digits = trimmed.filter { it.isDigit() }
         return if (digits.length == 10) "+91 $digits" else "+$digits"
     }
+
+    fun splitCountryCodeAndLocal(storedPhone: String, fallbackCountryCode: String = "91"): Pair<String, String> {
+        val digits = storedPhone.filter { it.isDigit() }
+        if (digits.length > 10) {
+            val local = digits.takeLast(10)
+            val cc = digits.dropLast(10)
+            return cc to local
+        }
+        return normalizeCountryCode(fallbackCountryCode) to digits
+    }
 }

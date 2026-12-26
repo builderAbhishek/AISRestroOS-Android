@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Person
@@ -84,6 +85,7 @@ fun RegularCustomersScreen(
     val customers by CustomerRepository.customers.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
+    var customerToEdit by remember { mutableStateOf<com.ais.restroos.domain.model.Customer?>(null) }
     var customerToDelete by remember { mutableStateOf<com.ais.restroos.domain.model.Customer?>(null) }
     var isDeletingCustomer by remember { mutableStateOf(false) }
 
@@ -135,6 +137,88 @@ fun RegularCustomersScreen(
     val filteredCustomers = customers.filter { cust ->
         val query = searchQuery.trim().lowercase()
         query.isEmpty() || cust.name.lowercase().contains(query) || cust.mobileNumber.contains(query)
+    }
+
+    if (customerToEdit != null) {
+        val target = customerToEdit!!
+        val (initialCode, initialLocal) = remember(target.id) {
+            com.ais.restroos.core.utils.PhoneHelper.splitCountryCodeAndLocal(target.mobileNumber)
+        }
+        var name by remember(target.id) { mutableStateOf(target.name) }
+        var countryCode by remember(target.id) { mutableStateOf(initialCode) }
+        var mobile by remember(target.id) { mutableStateOf(initialLocal) }
+        var isRegular by remember(target.id) { mutableStateOf(target.isRegular) }
+
+        AlertDialog(
+            onDismissRequest = { customerToEdit = null },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(16.dp),
+            title = { Text("Edit Customer", fontWeight = FontWeight.Bold, color = DarkNavy) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Customer Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = countryCode,
+                            onValueChange = { countryCode = it.filter { c -> c.isDigit() }.take(4) },
+                            prefix = { Text("+", fontWeight = FontWeight.Bold) },
+                            label = { Text("Code") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.width(86.dp)
+                        )
+                        OutlinedTextField(
+                            value = mobile,
+                            onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(15) },
+                            label = { Text("Mobile Number") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = isRegular, onCheckedChange = { isRegular = it })
+                        Text("Mark as VIP Regular Customer", fontSize = 13.sp, color = DarkNavy)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val digits = mobile.filter { it.isDigit() }
+                        if (name.isNotBlank() && digits.length >= 10) {
+                            val fullPhone = com.ais.restroos.core.utils.PhoneHelper.normalizeWithCountryCode(countryCode, digits)
+                            CustomerRepository.updateCustomerDetails(
+                                customerId = target.id,
+                                name = name.trim(),
+                                mobileNumber = fullPhone,
+                                isRegular = isRegular
+                            )
+                            Toast.makeText(context, "${name.trim()} updated!", Toast.LENGTH_SHORT).show()
+                            customerToEdit = null
+                        } else {
+                            Toast.makeText(context, "Enter valid name & mobile number", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                ) {
+                    Text("Update", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { customerToEdit = null }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showAddDialog) {
@@ -347,6 +431,12 @@ fun RegularCustomersScreen(
                             }
 
                             IconButton(
+                                onClick = { customerToEdit = cust }
+                            ) {
+                                Icon(Icons.Default.Edit, contentDescription = "Edit Customer", tint = RoyalBlue)
+                            }
+
+                            IconButton(
                                 onClick = {
                                     val dialMob = com.ais.restroos.core.utils.PhoneHelper.formatForDisplay(cust.mobileNumber).replace(" ", "")
                                     try {
@@ -361,6 +451,12 @@ fun RegularCustomersScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
+                            IconButton(
+                                onClick = { customerToEdit = cust }
+                            ) {
+                                Icon(Icons.Default.Edit, contentDescription = "Edit Customer", tint = RoyalBlue)
+                            }
+
                             IconButton(
                                 onClick = { customerToDelete = cust }
                             ) {

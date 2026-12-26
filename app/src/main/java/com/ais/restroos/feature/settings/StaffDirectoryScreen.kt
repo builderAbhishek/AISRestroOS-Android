@@ -432,9 +432,7 @@ fun StaffDirectoryScreen(
         }
 
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+            modifier = Modifier.fillMaxWidth(),
             color = SurfaceWhite,
             shadowElevation = 6.dp
         ) {
