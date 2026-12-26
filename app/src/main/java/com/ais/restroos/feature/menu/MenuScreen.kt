@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,12 +13,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -426,71 +431,83 @@ fun MenuScreen(
                     }
                 }
             } else {
-                LazyColumn(
+                BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 90.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    groupedItems.forEach { (catName, itemsInCat) ->
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp, bottom = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = catName,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        color = DarkNavy
+                    val isTablet = maxWidth >= 600.dp
+                    val hPad = if (isTablet) 24.dp else 16.dp
+                    LazyVerticalGrid(
+                        columns = if (isTablet) GridCells.Adaptive(minSize = 300.dp) else GridCells.Fixed(1),
+                        modifier = Modifier
+                            .widthIn(max = 1000.dp)
+                            .fillMaxSize(),
+                        contentPadding = PaddingValues(start = hPad, end = hPad, top = 8.dp, bottom = 92.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        groupedItems.forEach { (catName, itemsInCat) ->
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp, bottom = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = catName,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                            color = DarkNavy
+                                        )
                                     )
-                                )
 
-                                Text(
-                                    text = "${itemsInCat.size} items",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = TextSecondary,
-                                        fontSize = 11.5.sp
+                                    Text(
+                                        text = "${itemsInCat.size} items",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = TextSecondary,
+                                            fontSize = 11.5.sp
+                                        )
                                     )
+                                }
+                            }
+
+                            gridItems(itemsInCat, key = { it.id }) { item ->
+                                MenuItemCard(
+                                    item = item,
+                                    onClick = { onEditMenuItemClick(item) }
                                 )
                             }
-                        }
-
-                        items(itemsInCat, key = { it.id }) { item ->
-                            MenuItemCard(
-                                item = item,
-                                onClick = { onEditMenuItemClick(item) }
-                            )
                         }
                     }
                 }
             }
         }
 
-        // E. Bottom Actions Area (Clean Add Menu Item Button)
+        // E. Bottom Actions Area (Flush to Bottom Nav Bar on both Phone & Tablet)
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+                .fillMaxWidth(),
             color = SurfaceWhite,
             shadowElevation = 8.dp
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Button(
                     onClick = onAddMenuItemClick,
                     modifier = Modifier
+                        .widthIn(max = 520.dp)
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue),
                     shape = RoundedCornerShape(14.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)

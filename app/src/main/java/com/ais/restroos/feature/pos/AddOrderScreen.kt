@@ -182,9 +182,11 @@ fun AddOrderScreen(
     // Add Customer Details Bottom Sheet
     if (uiState.showCustomerSheet) {
         CustomerDetailsBottomSheet(
+            customerCountryCode = uiState.customerCountryCode,
             customerPhone = uiState.customerPhone,
             customerName = uiState.customerName,
             saveAsRegular = uiState.saveAsRegularCustomer,
+            onCountryCodeChange = { viewModel.onCustomerCountryCodeChange(it) },
             onPhoneChange = { viewModel.onCustomerPhoneChange(it) },
             onNameChange = { viewModel.onCustomerNameChange(it) },
             onSaveAsRegularToggle = { viewModel.onSaveAsRegularToggle(it) },

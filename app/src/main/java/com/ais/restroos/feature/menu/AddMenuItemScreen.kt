@@ -273,7 +273,7 @@ fun AddMenuItemScreen(
                 val horizontalPad = if (maxWidth > 600.dp) 24.dp else 16.dp
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
+                        .widthIn(max = 720.dp)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .imePadding()
@@ -1061,20 +1061,24 @@ fun AddMenuItemScreen(
                 }
             }
 
-            // C. Bottom Actions Area
+            // C. Bottom Actions Area (Responsive centered & flush on tablets/phones)
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
+                modifier = Modifier.fillMaxWidth(),
                 color = SurfaceWhite,
                 shadowElevation = 8.dp
             ) {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    contentAlignment = Alignment.Center
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 720.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                     if (!uiState.isEditMode) {
                         OutlinedButton(
                             onClick = { viewModel.saveAndNew() },
@@ -1114,6 +1118,7 @@ fun AddMenuItemScreen(
                             )
                         )
                     }
+                }
                 }
             }
         }

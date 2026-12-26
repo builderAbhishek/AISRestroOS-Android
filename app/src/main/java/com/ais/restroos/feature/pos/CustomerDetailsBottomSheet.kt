@@ -46,9 +46,11 @@ import com.ais.restroos.core.theme.TextSecondary
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomerDetailsBottomSheet(
+    customerCountryCode: String = "91",
     customerPhone: String,
     customerName: String,
     saveAsRegular: Boolean,
+    onCountryCodeChange: (String) -> Unit = {},
     onPhoneChange: (String) -> Unit,
     onNameChange: (String) -> Unit,
     onSaveAsRegularToggle: (Boolean) -> Unit,
@@ -113,26 +115,48 @@ fun CustomerDetailsBottomSheet(
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
 
-                OutlinedTextField(
-                    value = customerPhone,
-                    onValueChange = onPhoneChange,
-                    placeholder = {
-                        Text(
-                            text = "Tap to Enter",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF9CA3AF), fontSize = 14.sp)
-                        )
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = Color(0xFFDDE1EA),
-                        focusedBorderColor = RoyalBlue,
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = customerCountryCode,
+                        onValueChange = onCountryCodeChange,
+                        prefix = { Text("+", fontWeight = FontWeight.Bold, color = DarkNavy) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = Color(0xFFDDE1EA),
+                            focusedBorderColor = RoyalBlue,
+                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = Color.White
+                        ),
+                        modifier = Modifier.width(86.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = customerPhone,
+                        onValueChange = onPhoneChange,
+                        placeholder = {
+                            Text(
+                                text = "Mobile Number",
+                                style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF9CA3AF), fontSize = 14.sp)
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = Color(0xFFDDE1EA),
+                            focusedBorderColor = RoyalBlue,
+                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = Color.White
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             // Customer Name Field

@@ -139,6 +139,7 @@ fun RegularCustomersScreen(
 
     if (showAddDialog) {
         var name by remember { mutableStateOf("") }
+        var countryCode by remember { mutableStateOf("91") }
         var mobile by remember { mutableStateOf("") }
         var isRegular by remember { mutableStateOf(true) }
 
@@ -156,14 +157,29 @@ fun RegularCustomersScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = mobile,
-                        onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(10) },
-                        label = { Text("Mobile Number (10 digits)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = countryCode,
+                            onValueChange = { countryCode = it.filter { c -> c.isDigit() }.take(4) },
+                            prefix = { Text("+", fontWeight = FontWeight.Bold) },
+                            label = { Text("Code") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.width(86.dp)
+                        )
+                        OutlinedTextField(
+                            value = mobile,
+                            onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(15) },
+                            label = { Text("Mobile Number") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = isRegular, onCheckedChange = { isRegular = it })
                         Text("Mark as VIP Regular Customer", fontSize = 13.sp, color = DarkNavy)
@@ -173,12 +189,14 @@ fun RegularCustomersScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (name.isNotBlank() && mobile.length == 10) {
-                            CustomerRepository.saveOrUpdateCustomer(name.trim(), mobile, isRegular)
+                        val digits = mobile.filter { it.isDigit() }
+                        if (name.isNotBlank() && digits.length >= 10) {
+                            val fullPhone = com.ais.restroos.core.utils.PhoneHelper.normalizeWithCountryCode(countryCode, digits)
+                            CustomerRepository.saveOrUpdateCustomer(name.trim(), fullPhone, isRegular)
                             Toast.makeText(context, "${name.trim()} saved!", Toast.LENGTH_SHORT).show()
                             showAddDialog = false
                         } else {
-                            Toast.makeText(context, "Enter valid name & 10-digit mobile", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Enter valid name & mobile number", Toast.LENGTH_SHORT).show()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
@@ -319,7 +337,7 @@ fun RegularCustomersScreen(
                                         }
                                     }
                                     Text(
-                                        text = "+91 ${cust.mobileNumber}",
+                                        text = com.ais.restroos.core.utils.PhoneHelper.formatForDisplay(cust.mobileNumber),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontSize = 12.sp,
                                             color = TextSecondary
@@ -330,9 +348,9 @@ fun RegularCustomersScreen(
 
                             IconButton(
                                 onClick = {
-                                    val cleanMob = cust.mobileNumber.filter { it.isDigit() }.takeLast(10)
+                                    val dialMob = com.ais.restroos.core.utils.PhoneHelper.formatForDisplay(cust.mobileNumber).replace(" ", "")
                                     try {
-                                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanMob")))
+                                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$dialMob")))
                                     } catch (_: Exception) {}
                                 }
                             ) {

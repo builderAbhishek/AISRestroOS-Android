@@ -41,6 +41,7 @@ data class AddOrderUiState(
     val editingOrderId: String? = null,
     val tableNumber: String = "",
     val tables: List<RestaurantTable> = emptyList(),
+    val customerCountryCode: String = "91",
     val customerPhone: String = "",
     val customerName: String = "",
     val saveAsRegularCustomer: Boolean = false,
@@ -70,7 +71,7 @@ data class AddOrderUiState(
         get() = (cartSubtotal - discountAmount.coerceIn(0.0, cartSubtotal) + taxAmount + serviceChargeAmount.coerceAtLeast(0.0)).coerceAtLeast(0.0)
 
     val isCustomerPhoneValid: Boolean
-        get() = customerPhone.length == 10 && customerPhone.all { it.isDigit() }
+        get() = customerPhone.filter { it.isDigit() }.length >= 10
 }
 
 class AddOrderViewModel(
@@ -322,11 +323,22 @@ class AddOrderViewModel(
         _uiState.update { it.copy(serviceChargeAmount = amount.coerceAtLeast(0.0), showServiceChargeDialog = false) }
     }
 
+    fun onCustomerCountryCodeChange(code: String) {
+        val clean = code.filter { it.isDigit() }.take(4)
+        _uiState.update { it.copy(customerCountryCode = clean) }
+    }
+
     fun onCustomerPhoneChange(phone: String) {
-        if (phone.length <= 10 && phone.all { it.isDigit() }) {
-            _uiState.update { it.copy(customerPhone = phone) }
-            if (phone.length == 10) {
-                val existing = customerRepo.findCustomerByMobile(phone)
+        val digits = phone.filter { it.isDigit() }
+        if (digits.length <= 15) {
+            _uiState.update { it.copy(customerPhone = digits) }
+            if (digits.length >= 10) {
+                val withCc = com.ais.restroos.core.utils.PhoneHelper.normalizeWithCountryCode(
+                    _uiState.value.customerCountryCode,
+                    digits
+                )
+                val existing = customerRepo.findCustomerByMobile(withCc)
+                    ?: customerRepo.findCustomerByMobile(digits)
                 if (existing != null && _uiState.value.customerName.isBlank()) {
                     _uiState.update { it.copy(customerName = existing.name, saveAsRegularCustomer = existing.isRegular) }
                 }
@@ -343,17 +355,22 @@ class AddOrderViewModel(
     }
 
     fun saveCustomerDetails() {
-        val phone = _uiState.value.customerPhone.trim()
+        val rawDigits = _uiState.value.customerPhone.filter { it.isDigit() }
         val name = _uiState.value.customerName.trim().ifEmpty { "Customer" }
 
-        if (phone.length != 10) {
+        if (rawDigits.length < 10) {
             _uiState.update { it.copy(toastMessage = "Please enter a valid 10-digit mobile number") }
             return
         }
 
+        val fullPhone = com.ais.restroos.core.utils.PhoneHelper.normalizeWithCountryCode(
+            _uiState.value.customerCountryCode,
+            rawDigits
+        )
+
         val customer = customerRepo.saveOrUpdateCustomer(
             name = name,
-            mobileNumber = phone,
+            mobileNumber = fullPhone,
             isRegular = _uiState.value.saveAsRegularCustomer
         )
 
@@ -361,7 +378,7 @@ class AddOrderViewModel(
             it.copy(
                 attachedCustomer = customer,
                 customerName = name,
-                customerPhone = phone,
+                customerPhone = fullPhone,
                 showCustomerSheet = false
             )
         }
@@ -710,6 +727,7 @@ class AddOrderViewModel(
                 tableNumber = "",
                 orderType = OrderType.DINE_IN,
                 paymentMethod = PaymentMethod.CASH,
+                customerCountryCode = "91",
                 customerName = "",
                 customerPhone = "",
                 saveAsRegularCustomer = false,

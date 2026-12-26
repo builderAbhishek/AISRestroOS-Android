@@ -96,9 +96,6 @@ fun BillReceiptScreen(
     val currencyFormat = DecimalFormat("#,##0.00")
     val coroutineScope = rememberCoroutineScope()
 
-    val autoPrintBillPref by prefsManager.autoPrintBill.collectAsState(initial = false)
-    var autoPrintFired by remember { androidx.compose.runtime.mutableStateOf(false) }
-
     fun triggerPrint() {
         if (order == null) {
             Toast.makeText(context, "No order found to print", Toast.LENGTH_SHORT).show()
@@ -129,13 +126,6 @@ fun BillReceiptScreen(
             }
             // Redirect to on-hold orders as requested
             onPrintAndRedirect()
-        }
-    }
-
-    androidx.compose.runtime.LaunchedEffect(order, autoPrintBillPref) {
-        if (order != null && autoPrintBillPref && !autoPrintFired) {
-            autoPrintFired = true
-            triggerPrint()
         }
     }
 

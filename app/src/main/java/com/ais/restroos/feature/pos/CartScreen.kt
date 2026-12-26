@@ -151,9 +151,11 @@ fun CartScreen(
     // Add Customer Details Bottom Sheet
     if (uiState.showCustomerSheet) {
         CustomerDetailsBottomSheet(
+            customerCountryCode = uiState.customerCountryCode,
             customerPhone = uiState.customerPhone,
             customerName = uiState.customerName,
             saveAsRegular = uiState.saveAsRegularCustomer,
+            onCountryCodeChange = { viewModel.onCustomerCountryCodeChange(it) },
             onPhoneChange = { viewModel.onCustomerPhoneChange(it) },
             onNameChange = { viewModel.onCustomerNameChange(it) },
             onSaveAsRegularToggle = { viewModel.onSaveAsRegularToggle(it) },
@@ -328,7 +330,7 @@ fun CartScreen(
                             modifier = Modifier.padding(vertical = 12.dp)
                         )
                     } else {
-                        uiState.cart.values.forEach { cartItem ->
+                        uiState.cart.entries.forEach { (cartKey, cartItem) ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -372,7 +374,7 @@ fun CartScreen(
                                             tint = DarkNavy,
                                             modifier = Modifier
                                                 .size(18.dp)
-                                                .clickable { viewModel.decrementQuantity(cartItem.menuItem.id) }
+                                                .clickable { viewModel.decrementQuantity(cartKey) }
                                         )
                                         Text(
                                             text = "${cartItem.quantity}",
@@ -389,7 +391,7 @@ fun CartScreen(
                                             tint = RoyalBlue,
                                             modifier = Modifier
                                                 .size(18.dp)
-                                                .clickable { viewModel.incrementQuantity(cartItem.menuItem.id) }
+                                                .clickable { viewModel.incrementQuantity(cartKey) }
                                         )
                                     }
                                 }
@@ -800,7 +802,7 @@ fun CartScreen(
                         if (uiState.orderType == OrderType.DINE_IN && uiState.tableNumber.isBlank()) {
                             showTableSelectionDialog = true
                             Toast.makeText(context, "Please select a table for Dine-In", Toast.LENGTH_SHORT).show()
-                        } else if (uiState.paymentMethod == PaymentMethod.UDHAAR && uiState.customerPhone.trim().length < 10) {
+                        } else if (uiState.paymentMethod == PaymentMethod.UDHAAR && uiState.customerPhone.filter { it.isDigit() }.length < 10) {
                             viewModel.openCustomerSheet()
                             Toast.makeText(context, "Customer mobile & name required for Udhaar (Khata)", Toast.LENGTH_SHORT).show()
                         } else {

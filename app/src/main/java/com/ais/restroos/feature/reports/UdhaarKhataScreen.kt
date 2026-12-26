@@ -428,7 +428,7 @@ fun UdhaarKhataScreen(
                                                 )
                                             )
                                             Text(
-                                                text = "+91 ${cust.mobileNumber}",
+                                                text = com.ais.restroos.core.utils.PhoneHelper.formatForDisplay(cust.mobileNumber),
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontSize = 12.sp,
                                                     color = TextSecondary
@@ -476,10 +476,10 @@ fun UdhaarKhataScreen(
                                     if (cust.udhaarBalance > 0.0) {
                                         Button(
                                             onClick = {
-                                                val cleanMob = cust.mobileNumber.filter { it.isDigit() }.takeLast(10)
+                                                val waPhone = com.ais.restroos.core.utils.PhoneHelper.formatForWhatsApp(cust.mobileNumber)
                                                 val amtStr = DecimalFormat("#,##0").format(cust.udhaarBalance)
                                                 val msg = "Hello ${cust.name}, payment reminder from *$restroName*: your pending credit (Udhaar) balance is ₹$amtStr. Kindly clear it at your earliest convenience. Thank you!"
-                                                val waUrl = "https://wa.me/91$cleanMob?text=${URLEncoder.encode(msg, "UTF-8")}"
+                                                val waUrl = "https://wa.me/$waPhone?text=${URLEncoder.encode(msg, "UTF-8")}"
                                                 try {
                                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl)))
                                                 } catch (_: Exception) {
@@ -633,6 +633,7 @@ private fun AddUdhaarEntryDialog(
     onSave: (name: String, mobile: String, amount: Double, note: String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
+    var countryCode by remember { mutableStateOf("91") }
     var mobile by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -651,14 +652,29 @@ private fun AddUdhaarEntryDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = mobile,
-                    onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(10) },
-                    label = { Text("Mobile Number (10 digits)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = countryCode,
+                        onValueChange = { countryCode = it.filter { c -> c.isDigit() }.take(4) },
+                        prefix = { Text("+", fontWeight = FontWeight.Bold) },
+                        label = { Text("Code") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.width(86.dp)
+                    )
+                    OutlinedTextField(
+                        value = mobile,
+                        onValueChange = { mobile = it.filter { c -> c.isDigit() }.take(15) },
+                        label = { Text("Mobile Number") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' } },
@@ -680,8 +696,10 @@ private fun AddUdhaarEntryDialog(
             Button(
                 onClick = {
                     val amt = amount.toDoubleOrNull() ?: 0.0
-                    if (name.isNotBlank() && mobile.length == 10 && amt > 0.0) {
-                        onSave(name.trim(), mobile, amt, note.trim())
+                    val digits = mobile.filter { it.isDigit() }
+                    if (name.isNotBlank() && digits.length >= 10 && amt > 0.0) {
+                        val fullPhone = com.ais.restroos.core.utils.PhoneHelper.normalizeWithCountryCode(countryCode, digits)
+                        onSave(name.trim(), fullPhone, amt, note.trim())
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
