@@ -104,17 +104,13 @@ fun BillReceiptScreen(
             return
         }
 
-        if (!com.ais.restroos.core.network.NetworkMonitor.isOnline.value) {
-            Toast.makeText(context, "Connect your network to print bills.", Toast.LENGTH_SHORT).show()
-            return
-        }
         if (!com.ais.restroos.core.subscription.FeatureGateManager.isEnabled(com.ais.restroos.core.subscription.AppFeature.BILL_PRINTING)) {
             Toast.makeText(context, "Bill printing is not included in your current plan. Please upgrade your plan.", Toast.LENGTH_LONG).show()
             return
         }
 
         coroutineScope.launch {
-            if (BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
+            if (BluetoothPrinterService.isPrinterConfigured()) {
                 val bytes = EscPosPrinter.buildOrderBillReceipt(order, restroName)
                 val result = BluetoothPrinterService.printData(bytes)
                 if (result.isSuccess) {
@@ -123,7 +119,7 @@ fun BillReceiptScreen(
                     Toast.makeText(context, "Printer error: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
                 }
             } else {
-                Toast.makeText(context, "Bill ${order.invoiceNumber} receipt ready! (Bluetooth printer is offline)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "No Bluetooth printer configured. Set up printer in More -> Printer Setup.", Toast.LENGTH_SHORT).show()
             }
             // Redirect to on-hold orders as requested
             onPrintAndRedirect()

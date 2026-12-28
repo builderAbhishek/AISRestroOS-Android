@@ -583,7 +583,7 @@ class AddOrderViewModel(
             var printMsg = if (isEditing) "Order ${confirmedHeldOrder.kotNumber ?: kotNum} updated." else "KOT ${confirmedHeldOrder.kotNumber ?: kotNum} saved on hold."
 
             if (kotAllowedByPlan && _uiState.value.isKotPrintEnabled && deltaItems.isNotEmpty()) {
-                if (BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
+                if (BluetoothPrinterService.isPrinterConfigured()) {
                     val bytes = EscPosPrinter.buildKotReceipt(
                         order = confirmedHeldOrder,
                         itemsToPrint = deltaItems,
@@ -594,7 +594,7 @@ class AddOrderViewModel(
                         if (isEditing) "Order ${confirmedHeldOrder.orderId} updated & Add-on KOT (${deltaItems.sumOf { it.quantity }} item) printed!"
                         else "KOT ${confirmedHeldOrder.orderId} saved & printed!"
                     } else {
-                        "KOT ${confirmedHeldOrder.orderId} saved! KOT print failed (Retry available)."
+                        "KOT ${confirmedHeldOrder.orderId} saved! Print failed: ${printResult.exceptionOrNull()?.message ?: "Check printer"}"
                     }
                 }
             } else if (!kotAllowedByPlan) {
@@ -687,12 +687,19 @@ class AddOrderViewModel(
             val billAllowedByPlan = com.ais.restroos.core.subscription.FeatureGateManager.isEnabled(
                 com.ais.restroos.core.subscription.AppFeature.BILL_PRINTING
             )
-            if (shouldPrint && billAllowedByPlan && BluetoothPrinterService.printerState.value == PrinterState.ONLINE) {
+            var billToastMsg: String? = null
+            if (shouldPrint && billAllowedByPlan && BluetoothPrinterService.isPrinterConfigured()) {
                 val bytes = EscPosPrinter.buildOrderBillReceipt(confirmedClosedOrder)
-                BluetoothPrinterService.printData(bytes)
+                val billPrintResult = BluetoothPrinterService.printData(bytes)
+                if (billPrintResult.isFailure) {
+                    billToastMsg = "Bill saved, print failed: ${billPrintResult.exceptionOrNull()?.message ?: "Check printer"}"
+                }
             }
 
             resetForNewOrder()
+            if (billToastMsg != null) {
+                _uiState.update { it.copy(toastMessage = billToastMsg) }
+            }
             onSuccess(confirmedClosedOrder.invoiceNumber)
             } finally {
                 _uiState.update { it.copy(isSubmittingOrder = false) }
